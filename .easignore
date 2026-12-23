@@ -1,0 +1,67 @@
+# EAS Build uses this file INSTEAD of .gitignore when uploading the project.
+# It mirrors .gitignore, except that .env is uploaded so builds get the
+# EXPO_PUBLIC_* config (never real secrets there). Keep the two files in step.
+
+# The mobile build never needs the server, docs or plans
+# (and backend/deploy/.env must never be uploaded).
+backend/
+docs/
+plans/
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+dist-web/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files: only .env is uploaded; other variants stay local
+.env.*
+!.env.example
+
+# editor and tool config
+.vscode/
+.claude/
+.playwright-mcp/
+
+# local build outputs
+*.apk
+*.aab
+
+# credentials (never upload)
+google-service-account.json
+*-service-account*.json
+credentials.json
+eas-log.txt
+eas-raw.bin
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/frontend/ios
+/frontend/android

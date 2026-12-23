@@ -1,0 +1,95 @@
+# SplitIt backend, standalone: Caddy (HTTPS) + API + PostgreSQL on one server.
+#
+# Caddy owns ports 80/443 and gets the HTTPS certificate by itself. Postgres is on a private
+# network shared only with the API and publishes no host port.
+#
+#   cp .env.example .env   # then fill it in
+#   docker compose up -d --build
+
+name: splitit
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: splitit
+      POSTGRES_USER: splitit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40", "-c", "work_mem=4MB"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U splitit -d splitit"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    mem_limit: 512m
+    networks:
+      - internal
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  api:
+    build:
+      context: ..
+    image: splitit-api:local
+    restart: unless-stopped
+    read_only: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://splitit:${POSTGRES_PASSWORD}@postgres:5432/splitit?sslmode=disable
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:?set GOOGLE_WEB_CLIENT_ID in .env}
+      GOOGLE_ANDROID_CLIENT_IDS: ${GOOGLE_ANDROID_CLIENT_IDS:?set GOOGLE_ANDROID_CLIENT_IDS in .env}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      MIN_APP_VERSION: ${MIN_APP_VERSION:-0.0.0}
+      LATEST_APP_VERSION: ${LATEST_APP_VERSION:-0.0.0}
+      CRITICAL_UPDATE_AFTER: ${CRITICAL_UPDATE_AFTER:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      PUBLIC_BASE_URL: https://${SPLITIT_DOMAIN:?set SPLITIT_DOMAIN in .env}
+    expose:
+      - "8080"
+    stop_grace_period: 20s
+    mem_limit: 256m
+    networks:
+      - internal
+      - edge
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SPLITIT_DOMAIN: ${SPLITIT_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    networks:
+      - edge
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  internal:
+    internal: true
+  edge:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

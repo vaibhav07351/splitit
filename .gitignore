@@ -1,0 +1,67 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+dist-web/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files (EAS builds still receive .env: see .easignore)
+.env
+.env.*
+!.env.example
+
+# editor and tool config that is personal to each machine
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.claude/settings.local.json
+.playwright-mcp/
+
+# local plans and notes (kept out of git on purpose)
+plans/
+
+# local build outputs
+*.apk
+*.aab
+
+# EAS / Play Store / Google credentials (never commit)
+google-services.json
+google-service-account.json
+*-service-account*.json
+credentials.json
+eas-log.txt
+eas-raw.bin
+
+# typescript
+*.tsbuildinfo
+
+# Go build output
+/backend/bin/
+
+# generated native folders
+/frontend/ios
+/frontend/android

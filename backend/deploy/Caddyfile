@@ -1,0 +1,17 @@
+# HTTPS front for the SplitIt API. Caddy gets and renews the certificate by itself.
+# SPLITIT_DOMAIN comes from deploy/.env (via docker-compose.yml).
+
+{$SPLITIT_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	reverse_proxy api:8080 {
+		# Replace any client-supplied X-Forwarded-For with the real peer address, which is
+		# what the API trusts for rate limiting.
+		header_up X-Forwarded-For {remote_host}
+	}
+}
