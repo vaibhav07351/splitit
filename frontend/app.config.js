@@ -4,9 +4,8 @@
  * Plain JS: EAS/Expo config loaders do not reliably parse app.config.ts.
  */
 
-// Filled in after `npx eas init` links this app to its EAS project (see README).
-// Until then, builds and patch updates are off; local development works without it.
-const EAS_PROJECT_ID = '';
+// The EAS project (expo.dev account vaibhav07351, project "splitit"): builds and patch updates.
+const EAS_PROJECT_ID = '3491e8c9-127b-433b-a3a1-ed28e94160a4';
 
 module.exports = ({ config }) => ({
   ...config,

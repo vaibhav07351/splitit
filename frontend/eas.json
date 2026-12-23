@@ -21,7 +21,8 @@
       "env": {
         "EXPO_PUBLIC_USE_LOCAL_DATA": "false",
         "EXPO_PUBLIC_API_URL": "https://130-210-78-104.sslip.io",
-        "SENTRY_ALLOW_FAILURE": "true"
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "306806181510-mehd25rn86p0678mdambifnkd0v7st4i.apps.googleusercontent.com"
       }
     },
     "production": {
@@ -33,7 +34,8 @@
       "env": {
         "EXPO_PUBLIC_USE_LOCAL_DATA": "false",
         "EXPO_PUBLIC_API_URL": "https://130-210-78-104.sslip.io",
-        "SENTRY_ALLOW_FAILURE": "true"
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "306806181510-mehd25rn86p0678mdambifnkd0v7st4i.apps.googleusercontent.com"
       }
     }
   },
