@@ -14,10 +14,6 @@ import {
   saveMissingGroups,
 } from '@/features/groups/services/groups.service';
 import {
-  readShowAmounts,
-  saveShowAmounts,
-} from '@/features/home/services/home-preferences.service';
-import {
   tripsByYear,
   type TripPeople,
   type TripRecord,
@@ -54,7 +50,7 @@ async function readTrips(uid: string, ids: readonly string[]): Promise<SavedTrip
 
 /**
  * The home timeline: the trips list with each trip's saved money and people (what this phone
- * is behind on is pulled in the background), by year, plus the saved "show amounts" choice.
+ * is behind on is pulled in the background), by year, plus the "show amounts" switch.
  */
 export function useTripsOverview(uid: string): TripsOverviewState {
   const { groups, load: listLoad } = useGroups(uid);
@@ -90,23 +86,9 @@ export function useTripsOverview(uid: string): TripsOverviewState {
     }
   }, [uid, idsKey]);
 
+  // Not saved: the app always opens with money hidden, whoever is looking at the screen.
   const [showAmounts, setShowAmounts] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    void readShowAmounts().then((show) => {
-      if (!cancelled) {
-        setShowAmounts(show);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const toggleAmounts = useCallback(() => {
-    const next = !showAmounts;
-    setShowAmounts(next);
-    void saveShowAmounts(next);
-  }, [showAmounts]);
+  const toggleAmounts = useCallback(() => setShowAmounts((shown) => !shown), []);
 
   const overview = useMemo(() => tripsByYear(groups, saved.trips, saved.people), [groups, saved]);
 

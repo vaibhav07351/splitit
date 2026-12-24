@@ -38,7 +38,8 @@ and treats "what did this trip cost me" as the main screen, not an afterthought.
 - Money moves outside the app, in the person's own UPI app; SplitIt records that it happened.
 - Friends join through invite links and can claim a placeholder name already used on expenses.
 - Home is a memory list first: a timeline of trips by year, each unfolding to who came, the
-  biggest spend and who owes whom; amounts are shown only when the person switches them on.
+  biggest spend and who owes whom. Amounts are hidden each time the app opens, until the eye
+  button shows them.
 
 ## Capabilities and Constraints
 

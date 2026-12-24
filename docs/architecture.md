@@ -131,7 +131,7 @@ backend/
 | `report` (app) | "What the trip cost you" (or a friend: the same report from their side, without what they keep private), group total, per person, insights, the full table; the trip screen | `useTripReport(uid, groupId)`, `usePersonReport(data, member)`, `tripReport()`, `costOfEach()`, `settleUp()`, `tripInsights()`, `tableRows()` |
 | `cover` (app) | Set up who pays for a friend who isn't paying | `CoverScreen`, `CoverSummary` |
 | `settle` (app) | Settle plan view, record a payment | `SettleView` |
-| `home` (app) | A timeline of trips by year; a trip unfolds to its people, biggest spend and balance; amounts behind a saved show/hide switch | `useTripsOverview(uid)`, `tripsByYear()`, `TripTimeline` |
+| `home` (app) | A timeline of trips by year; a trip unfolds to its people, biggest spend and balance; amounts hidden on every start, behind a show/hide switch | `useTripsOverview(uid)`, `tripsByYear()`, `TripTimeline` |
 
 The split and balance maths exist once per side (Go `internal/ledger`, app
 `shared/money/ledger.ts`) and both run one set of test cases (`fixtures/ledger-cases.json`),
