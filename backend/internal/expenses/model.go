@@ -23,7 +23,7 @@ const (
 var Categories = map[string]bool{
 	"travel": true, "local_transport": true, "stay": true, "food": true, "snacks": true,
 	"sightseeing": true, "adventure": true, "shopping": true, "entertainment": true,
-	"religious": true, "fuel": true, "fees": true, "other": true,
+	"religious": true, "fuel": true, "fees": true, "drinks": true, "other": true,
 }
 
 // Expense is one bill. Payers and Shares always add up to AmountPaise.
@@ -122,6 +122,9 @@ type Store interface {
 	// Totals sums every member's paid, share, sent and received paise (deleted rows and
 	// personal expenses excluded).
 	Totals(ctx context.Context, groupID string) ([]Totals, error)
+	// SharedBillsOf returns the live shared expenses any of these members has a part in, with
+	// only their shares: what covering someone is worked out from.
+	SharedBillsOf(ctx context.Context, groupID string, memberIDs []string) ([]ledger.CoverBill, error)
 	// DeletePersonalOf erases (hard delete) the personal expenses of these members.
 	DeletePersonalOf(ctx context.Context, memberIDs []string) error
 }

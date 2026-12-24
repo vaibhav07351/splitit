@@ -37,8 +37,8 @@ import { notify } from '@/shared/ui/notify';
 const PATCH_RECHECK_MS = 30 * 60 * 1000;
 /** How long "Installing an important fix" shows before the app restarts. */
 const CRITICAL_RESTART_DELAY_MS = 3_000;
-/** Form screens (adding or editing an expense): a critical restart waits until the person leaves. */
-const FORM_SCREENS = /^\/(expense|settle)\//;
+/** Form screens (an expense, a payment, a trip, a cover): a critical restart waits until the person leaves. */
+const FORM_SCREENS = /^\/(expense|settle|trip\/(new|edit|cover))(\/|$)/;
 
 /** What the top-of-app update notice should say, most urgent first; null shows nothing. */
 export type UpdateNotice =

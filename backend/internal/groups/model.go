@@ -7,18 +7,22 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/vaibhav/splitit-server/internal/ledger"
 )
 
 // Group is one trip, flat or outing.
 type Group struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	StartsOn  *string   `json:"startsOn"` // YYYY-MM-DD, optional
-	EndsOn    *string   `json:"endsOn"`
-	Currency  string    `json:"currency"`
-	Version   int64     `json:"version"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	StartsOn *string `json:"startsOn"` // YYYY-MM-DD, optional
+	EndsOn   *string `json:"endsOn"`
+	Currency string  `json:"currency"`
+	// Covers says who pays for members who aren't paying; empty when nobody is covered.
+	Covers    []ledger.Cover `json:"covers"`
+	Version   int64          `json:"version"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
 }
 
 // ListedGroup is a group in the caller's list, with their member id and the group's latest
@@ -103,6 +107,9 @@ type Store interface {
 	// UpdateGroup saves name and dates if the stored version is still expectedVersion, bumping
 	// it; ErrVersionConflict if it moved on, ErrNotFound if the group is gone.
 	UpdateGroup(ctx context.Context, g Group, expectedVersion int64) (Group, error)
+	// UpdateCovers replaces the group's cover rules under the same version rule as UpdateGroup.
+	UpdateCovers(ctx context.Context, groupID string, covers []ledger.Cover, expectedVersion int64,
+		at time.Time) (Group, error)
 	// ListMembers returns every member, removed ones included (old expenses name them).
 	ListMembers(ctx context.Context, groupID string) ([]Member, error)
 	// FindActiveMember finds the user's member row in the group, or ErrNotFound.

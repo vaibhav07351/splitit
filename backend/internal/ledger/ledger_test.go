@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -38,6 +39,21 @@ type fixtures struct {
 		ExpectBalances map[string]int64 `json:"expectBalances"`
 		ExpectPlan     []Transfer       `json:"expectPlan"`
 	} `json:"groups"`
+	Covers []struct {
+		Name    string   `json:"name"`
+		Members []string `json:"members"`
+		Covers  []Cover  `json:"covers"`
+		Bills   []struct {
+			ID       string   `json:"id"`
+			Category string   `json:"category"`
+			Total    int64    `json:"total"`
+			Payer    string   `json:"payer"`
+			Between  []string `json:"between"`
+		} `json:"bills"`
+		ExpectTransfers []Transfer       `json:"expectTransfers"`
+		ExpectBalances  map[string]int64 `json:"expectBalances"`
+		ExpectPlan      []Transfer       `json:"expectPlan"`
+	} `json:"covers"`
 }
 
 func loadFixtures(t *testing.T) fixtures {
@@ -50,7 +66,7 @@ func loadFixtures(t *testing.T) fixtures {
 	if err := json.Unmarshal(raw, &f); err != nil {
 		t.Fatalf("parse fixtures: %v", err)
 	}
-	if len(f.Splits) == 0 || len(f.Groups) == 0 {
+	if len(f.Splits) == 0 || len(f.Groups) == 0 || len(f.Covers) == 0 {
 		t.Fatal("fixtures are empty")
 	}
 	return f
@@ -96,6 +112,43 @@ func TestBalancesAndPlanSharedCases(t *testing.T) {
 				return
 			}
 			if !reflect.DeepEqual(plan, c.ExpectPlan) {
+				t.Fatalf("plan = %v, want %v", plan, c.ExpectPlan)
+			}
+		})
+	}
+}
+
+func TestCoversSharedCases(t *testing.T) {
+	for _, c := range loadFixtures(t).Covers {
+		t.Run(c.Name, func(t *testing.T) {
+			var bills []CoverBill
+			var expenses []Expense
+			for _, b := range c.Bills {
+				parts := make([]Portion, len(b.Between))
+				for i, m := range b.Between {
+					parts[i] = Portion{Member: m}
+				}
+				shares, err := Split(b.Total, MethodEqual, parts, b.Payer)
+				if err != nil {
+					t.Fatalf("%s: %v", b.ID, err)
+				}
+				bills = append(bills, CoverBill{ID: b.ID, Category: b.Category, Shares: shares})
+				expenses = append(expenses, Expense{
+					Payers: []Portion{{Member: b.Payer, Amount: b.Total}}, Shares: shares})
+			}
+			moved := CoverTransfers(c.Covers, bills)
+			if !slices.Equal(moved, c.ExpectTransfers) {
+				t.Fatalf("transfers = %v, want %v", moved, c.ExpectTransfers)
+			}
+			settlements := make([]Settlement, len(moved))
+			for i, m := range moved {
+				settlements[i] = Settlement(m)
+			}
+			balances := Balances(c.Members, expenses, settlements)
+			if !reflect.DeepEqual(balances, c.ExpectBalances) {
+				t.Fatalf("balances = %v, want %v", balances, c.ExpectBalances)
+			}
+			if plan := SettlePlan(balances); !slices.Equal(plan, c.ExpectPlan) {
 				t.Fatalf("plan = %v, want %v", plan, c.ExpectPlan)
 			}
 		})

@@ -1,12 +1,19 @@
-import type { Category, Expense, ExpenseInput } from '@/features/expenses/types/expense';
+import {
+  CATEGORY_LABELS,
+  type Category,
+  type Expense,
+  type ExpenseInput,
+} from '@/features/expenses/types/expense';
 import { split, SPLIT_ERROR_TEXT } from '@/shared/money/ledger';
 import { paiseToInput, parseRupees } from '@/shared/money/money';
 
 /** What the add/edit form holds while someone types (amounts as typed text). */
 export interface ExpenseForm {
   readonly amountText: string;
+  /** Optional: an empty name is saved as the category's. */
   readonly title: string;
-  readonly category: Category;
+  /** The category they tapped; null while it still follows the name. */
+  readonly pickedCategory: Category | null;
   readonly payerId: string;
   /** Members sharing it, in the order shown. */
   readonly memberIds: readonly string[];
@@ -29,7 +36,7 @@ export function emptyForm(me: string, everyone: readonly string[], now: Date): E
   return {
     amountText: '',
     title: '',
-    category: 'other',
+    pickedCategory: null,
     payerId: me,
     memberIds: [...everyone],
     method: 'equal',
@@ -46,7 +53,7 @@ export function formFromExpense(e: Expense): ExpenseForm {
   return {
     amountText: paiseToInput(e.amountPaise),
     title: e.title,
-    category: e.category,
+    pickedCategory: e.category,
     payerId: e.payers[0]?.member ?? e.createdByMember,
     memberIds: e.shares.map((s) => s.member),
     method: exact ? 'exact' : 'equal',
@@ -59,16 +66,22 @@ export function formFromExpense(e: Expense): ExpenseForm {
   };
 }
 
+/** Exact mode: how much of the total nobody has been given yet (negative: too much). */
+export function exactRemaining(form: ExpenseForm): number {
+  const given = form.memberIds.reduce(
+    (sum, id) => sum + (parseRupees(form.exactText[id] ?? '') ?? 0),
+    0,
+  );
+  return (parseRupees(form.amountText) ?? 0) - given;
+}
+
 /** Checks the form and builds what is saved, plus each person's share for the preview. */
-export function buildExpenseInput(form: ExpenseForm, me: string): FormResult {
+export function buildExpenseInput(form: ExpenseForm, me: string, category: Category): FormResult {
   const amountPaise = parseRupees(form.amountText);
   if (amountPaise === null) {
     return { ok: false, problem: 'Enter the amount, like 1300 or 45.50.' };
   }
-  const title = form.title.trim();
-  if (!title) {
-    return { ok: false, problem: 'Say what it was for.' };
-  }
+  const title = form.title.trim() || CATEGORY_LABELS[category];
   if (title.length > MAX_TITLE) {
     return { ok: false, problem: `Keep the name under ${MAX_TITLE} characters.` };
   }
@@ -101,7 +114,7 @@ export function buildExpenseInput(form: ExpenseForm, me: string): FormResult {
     input: {
       kind: form.personal ? 'personal' : 'shared',
       title,
-      category: form.category,
+      category,
       amountPaise,
       splitMethod: method,
       spentAt: form.spentAt,

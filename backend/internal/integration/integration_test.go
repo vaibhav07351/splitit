@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"testing"
 	"time"
 
@@ -57,6 +58,10 @@ func (m membership) RequireMember(ctx context.Context, userID, groupID string) (
 
 func (m membership) MemberIDs(ctx context.Context, groupID string) (map[string]bool, error) {
 	return m.g.MemberIDs(ctx, groupID)
+}
+
+func (m membership) Covers(ctx context.Context, groupID string) ([]ledger.Cover, error) {
+	return m.g.Covers(ctx, groupID)
 }
 
 // TestNainitalTripOnRealPostgres walks the running example through the real SQL: create the
@@ -184,6 +189,39 @@ func TestNainitalTripOnRealPostgres(t *testing.T) {
 	}
 	if len(b.Plan) != 3 || b.Plan[0].Amount != 126233 || b.Plan[0].To != ids["vimal"] {
 		t.Fatalf("plan: %+v", b.Plan)
+	}
+
+	// Singh is covered: Vimal takes Singh's food, Vaibhav and Ansh halve the rest. The rules
+	// round-trip through JSONB and move the balances; a stale save is refused; then cleared.
+	covers := []ledger.Cover{{Member: ids["singh"], Payers: []string{ids["vaibhav"], ids["ansh"]},
+		Exceptions: []ledger.CoverRule{{Categories: []string{"food"}, ExpenseIDs: []string{"e_bhimtal01"},
+			Payers: []string{ids["vimal"]}}}}}
+	covered, err := groupsSvc.SetCovers(ctx, "u_vaibhav", trip.Group.ID, groups.CoversInput{Covers: covers, Version: 2})
+	if err != nil || covered.Version != 3 || covered.StartsOn == nil {
+		t.Fatalf("set covers: %+v %v", covered, err)
+	}
+	listed0, err := groupsSvc.List(ctx, "u_vimal", "", 10)
+	if err != nil || !reflect.DeepEqual(listed0.Items[0].Covers, covers) {
+		t.Fatalf("covers in the list: %+v %v", listed0, err)
+	}
+	if _, err := groupsSvc.SetCovers(ctx, "u_vimal", trip.Group.ID,
+		groups.CoversInput{Version: 2}); !errors.As(err, &stale) || len(stale.Group.Covers) != 1 {
+		t.Fatalf("stale covers: %v", err)
+	}
+	b, err = expSvc.Balances(ctx, "u_singh", trip.Group.ID)
+	if err != nil {
+		t.Fatalf("balances with covers: %v", err)
+	}
+	// Singh's 292200: food 75700 + Bhimtal 87500 to Vimal; bus 105000 + stay 24000 halved.
+	want = map[string]int64{ids["vaibhav"]: -190733, ids["vimal"]: 34966, ids["ansh"]: -121733, ids["singh"]: 277500}
+	for _, mb := range b.Balances {
+		if mb.BalancePaise != want[mb.MemberID] {
+			t.Errorf("covered balance %s = %d, want %d", mb.MemberID, mb.BalancePaise, want[mb.MemberID])
+		}
+	}
+	if cleared, err := groupsSvc.SetCovers(ctx, "u_vaibhav", trip.Group.ID,
+		groups.CoversInput{Version: 3}); err != nil || len(cleared.Covers) != 0 {
+		t.Fatalf("clear covers: %+v %v", cleared, err)
 	}
 
 	pay := expenses.SettlementInput{FromMember: ids["vaibhav"], ToMember: ids["vimal"], AmountPaise: 126233, PaidAt: spent}

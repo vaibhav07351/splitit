@@ -1,4 +1,18 @@
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const LONG_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 /** A date (YYYY-MM-DD, read as local midnight) or a full ISO time; null when unreadable. */
 function toDate(value: string): Date | null {
@@ -23,6 +37,12 @@ export function dayToDate(day: string): Date | null {
   return day.length === 10 ? toDate(day) : null;
 }
 
+/** "December 2026" for a month (YYYY-MM). */
+export function formatMonthYear(month: string): string {
+  const [year = '', m] = month.split('-');
+  return `${LONG_MONTHS[Number(m) - 1] ?? ''} ${year}`;
+}
+
 /** "Dec" for a date (YYYY-MM-DD or a full ISO time), in the phone's time zone. */
 export function formatMonth(value: string): string {
   const d = toDate(value);
@@ -37,6 +57,26 @@ export function localDay(value: string): string {
   }
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Days from one YYYY-MM-DD day to another (0 for the same day, or when unreadable). */
+export function daysBetween(first: string, last: string): number {
+  const [from, to] = [dayToDate(first), dayToDate(last)];
+  // Rounded, because a day is 23 or 25 hours where clocks change.
+  return from && to ? Math.round((to.getTime() - from.getTime()) / DAY_MS) : 0;
+}
+
+/** The same time of day on another day (YYYY-MM-DD), as an ISO time. */
+export function moveToDay(iso: string, day: string): string {
+  const time = toDate(iso);
+  const date = dayToDate(day);
+  if (!time || !date) {
+    return iso;
+  }
+  date.setHours(time.getHours(), time.getMinutes(), time.getSeconds());
+  return date.toISOString();
 }
 
 /** "20 Dec", "19 to 20 Dec", "30 Dec to 2 Jan", "From 19 Dec", or "" when there are no dates. */

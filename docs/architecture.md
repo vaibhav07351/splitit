@@ -13,8 +13,8 @@ sees what the trip really cost them, and the app proposes the fewest transfers t
 Running example (used across the docs): the Nainital trip, 4 members (Vaibhav, Vimal, Ansh,
 Singh). Vaibhav pays Rs 1,300 for the paragliding video and photos, shared with Vimal.
 
-1. He types `1300 paragliding video me + vimal`. The app parses it: Rs 1,300, Adventure,
-   paid by Vaibhav, split Vaibhav + Vimal, Rs 650 each. He confirms.
+1. He types 1300 and "Paragliding video". The name picks Adventure by itself (he could tap
+   another tile); he leaves only himself and Vimal in it, and each tile shows Rs 650. He saves.
 2. The app saves it on the phone at once (outbox), then sends
    `PUT /v1/groups/g_7f3a/expenses/e_01J...` (the id is made on the phone).
 3. The server checks Vaibhav is a member of `g_7f3a`, validates the amounts (shares and
@@ -50,7 +50,7 @@ Singh). Vaibhav pays Rs 1,300 for the paragliding video and photos, shared with 
 
 | Component | Owns | Never does |
 |---|---|---|
-| App | UI, local copy of the person's groups, outbox, parsing quick-add text, showing balances | Decide what someone may see; its numbers are recomputed from synced data |
+| App | UI, local copy of the person's groups, outbox, guessing a category from the name, showing balances | Decide what someone may see; its numbers are recomputed from synced data |
 | Go API | Identity sessions, group membership, validation, storing expenses, balances and settle plan | Move money; store payment credentials |
 | PostgreSQL | Source of truth for everything shared | Be reachable from outside the server |
 | Google | Proves who the person is (ID token) | See any expense data |
@@ -107,7 +107,7 @@ Singh). Vaibhav pays Rs 1,300 for the paragliding video and photos, shared with 
 frontend/src/
   app/                 routes only (Expo Router), each renders a feature screen
   features/<name>/     screens/ components/ hooks/ services/ repositories/ utils/ types/
-    auth/  groups/  expenses/  report/  settle/  settings/  update/  home/
+    auth/  groups/  expenses/  report/  cover/  settle/  settings/  update/  home/
   shared/              generic: api client, config, errors, logging, storage, sync, ui, utils
   theme/               palettes (light default + dark), tokens, ThemeProvider
 backend/
@@ -125,9 +125,10 @@ backend/
 | `auth` (Go) | Google ID token -> own session (30-min access JWT + rotating refresh) | `Middleware`, `ClaimsFrom(ctx)` |
 | `groups` (Go) | Groups, members (incl. placeholders), invite links, membership checks | `Service.RequireMember(ctx, userID, groupID) (Member, error)`; needs a `ChangeCounter` (the expenses store) for the list's `lastSeq` |
 | `expenses` (Go) | Validate and store expenses and settlements; change feed | handlers under `/v1/groups/{id}/...` |
-| `ledger` (Go, pure) | Split maths, balances, settle plan | `Split(...)`, `Balances(...)`, `SettlePlan(...)` |
-| `expenses` (app) | Add/edit form, quick-add parser, local trip copy, outbox and sync | `useTrip()`, `useTripActions()`, `parseQuickAdd(line, members, me)`, `useSyncEngine(uid)` |
-| `report` (app) | "What the trip cost you", by category; the trip screen | `useTripReport(uid, groupId)`, `tripReport()`, `settleUp()` |
+| `ledger` (Go, pure) | Split maths, balances, covering, settle plan | `Split(...)`, `Balances(...)`, `CoverTransfers(...)`, `SettlePlan(...)` |
+| `expenses` (app) | Add/edit form, categories (order and guess learned from the person's trips), local trip copy, outbox and sync | `useTrip()`, `useTripActions()`, `useCategories(uid, groupId)`, `guessCategory(name, history)`, `useSyncEngine(uid)` |
+| `report` (app) | "What the trip cost you" (or a friend: the same report from their side, without what they keep private), group total, per person, insights, the full table; the trip screen | `useTripReport(uid, groupId)`, `usePersonReport(data, member)`, `tripReport()`, `costOfEach()`, `settleUp()`, `tripInsights()`, `tableRows()` |
+| `cover` (app) | Set up who pays for a friend who isn't paying | `CoverScreen`, `CoverSummary` |
 | `settle` (app) | Settle plan view, record a payment | `SettleView` |
 | `home` (app) | Trips by year with dates and counts; amounts behind a saved show/hide switch | `useTripsOverview(uid)`, `tripsByYear()` |
 
@@ -138,7 +139,8 @@ so the phone and the server can never disagree on a number.
 App local storage (AsyncStorage, one key per collection, all prefixed by the account id so
 sign-out wipes exactly that account): `<uid>.groups`, `<uid>.group.<id>`, `<uid>.trip.<id>`
 (cursor, expenses, settlements, confirmed versions), `<uid>.outbox` (changes waiting, each
-tagged with the account that made it).
+tagged with the account that made it). The category order a person arranged is a device
+preference (`categoryOrder`), not synced.
 
 ### Money rules
 
@@ -149,8 +151,14 @@ tagged with the account that made it).
 - Percent and shares splits use the same remainder rule.
 - Invariants checked on every write: payers sum = total, shares sum = total, every member in
   shares/payers belongs to the group, amount 1 paisa to Rs 10,00,000.
-- Balance per member = paid - share + settlements sent - settlements received. Sum over a
-  group is always 0 (tested).
+- Balance per member = paid - share + settlements sent - settlements received + covering.
+  Sum over a group is always 0 (tested).
+- Covering: a trip can say who pays for a friend (`groups.covers`). Shares stay as they are;
+  the friend's shares move to the payers as transfers worked out from the bills each time, so
+  later bills follow by themselves. A cover has "everything else" plus optional parts by
+  category or by single bill; a single bill beats its category. Each part is added up first,
+  then split equally once, odd paise to the first payer. Someone who pays for a friend cannot
+  be covered themselves. "The trip cost you" = own share + what you cover - what is covered.
 - Settle plan: repeatedly match the largest debtor with the largest creditor. At most
   members - 1 transfers; usually the minimum, not always.
 - Personal expenses (`kind = personal`) have one share (the owner's), never touch balances
@@ -162,7 +170,7 @@ tagged with the account that made it).
 |---|---|---|
 | `users` | `id` (`u_<hex>`), `google_sub` unique, `email`, `display_name`, `photo_url`, `upi_id` null | From Google; UPI id optional, set by the user |
 | `sessions` | `id`, `user_id`, `current_hash`, `prev_hash`, `rotated_at`, `expires_at`, `revoked` | Refresh secrets stored hashed only |
-| `groups` | `id` (`g_<hex>`), `name`, `starts_on`, `ends_on`, `currency` ('INR'), `created_by`, `version`, `deleted_at` | |
+| `groups` | `id` (`g_<hex>`), `name`, `starts_on`, `ends_on`, `currency` ('INR'), `covers` jsonb, `created_by`, `version`, `deleted_at` | `covers`: `[{ member, payers, exceptions: [{ categories, expenseIds, payers }] }]`, always read and written whole |
 | `members` | `id` (`m_<hex>`), `group_id`, `user_id` null, `display_name`, `removed_at` | `user_id` null = placeholder ("Ansh" before he joins); unique (`group_id`, `user_id`) |
 | `invites` | `id`, `group_id`, `token_hash`, `expires_at`, `revoked_at`, `created_by` | 256-bit token, only its SHA-256 stored |
 | `expenses` | `id` (client-made `e_<ulid>`), `group_id`, `kind` (shared/personal), `title`, `category`, `amount_paise`, `split_method`, `spent_at`, `created_by_member`, `version`, `server_seq`, `deleted_at` | `server_seq` from a sequence drives the change feed |
@@ -184,6 +192,7 @@ Deletes are soft (`deleted_at`) so offline phones learn about them through the c
 | `POST /groups` | Create group (+ placeholder members) | Creator becomes a member; max 20 members |
 | `GET /groups/{id}` | Group, members, my member id | Member only, else 404 |
 | `PATCH /groups/{id}` | Change name and optional dates `{ name, startsOn, endsOn, version }` | Member only, else 404; dates `YYYY-MM-DD`, end not before start; stale `version` gets 409 with the current group |
+| `PATCH /groups/{id}/covers` | Set who pays for whom `{ covers, version }` | Member only, else 404; everyone named must be in the trip; replaces the whole list; stale `version` gets 409 with the current group |
 | `POST /groups/{id}/members` | Add placeholder member | |
 | `POST /groups/{id}/invites` | New invite link | Returns the token once; 7-day expiry |
 | `GET /invites/{token}` | Preview: group name, placeholders to claim | Signed in; 20/min per IP |

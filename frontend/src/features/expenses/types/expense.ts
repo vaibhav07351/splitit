@@ -1,18 +1,19 @@
 import { z } from 'zod';
 
-/** Categories a person can pick; spending insights group by these (same list as the server). */
+/** Categories a person can pick, in the order they are offered (same list as the server). */
 export const CATEGORIES = [
+  'food',
+  'drinks',
+  'snacks',
+  'stay',
+  'fuel',
   'travel',
   'local_transport',
-  'stay',
-  'food',
-  'snacks',
   'sightseeing',
   'adventure',
   'shopping',
   'entertainment',
   'religious',
-  'fuel',
   'fees',
   'other',
 ] as const;
@@ -20,17 +21,18 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number];
 
 export const CATEGORY_LABELS: Record<Category, string> = {
+  food: 'Food',
+  drinks: 'Drinks and smoke',
+  snacks: 'Tea and snacks',
+  stay: 'Stay',
+  fuel: 'Fuel',
   travel: 'Travel',
   local_transport: 'Local transport',
-  stay: 'Stay',
-  food: 'Food',
-  snacks: 'Snacks and drinks',
   sightseeing: 'Sightseeing',
   adventure: 'Adventure',
   shopping: 'Shopping',
   entertainment: 'Entertainment',
   religious: 'Temple and prasad',
-  fuel: 'Fuel',
   fees: 'Fees and tickets',
   other: 'Other',
 };
@@ -46,7 +48,8 @@ export const expenseSchema = z.object({
   groupId: z.string().min(1),
   kind: z.enum(['shared', 'personal']),
   title: z.string(),
-  category: z.enum(CATEGORIES),
+  // One this version doesn't know (added in a newer app) reads as Other, so the trip still opens.
+  category: z.enum(CATEGORIES).catch('other'),
   amountPaise: z.number().int(),
   splitMethod: z.enum(['equal', 'exact', 'percent', 'shares']),
   spentAt: z.string(),

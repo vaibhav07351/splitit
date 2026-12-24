@@ -7,8 +7,6 @@ export interface DateFieldProps {
   /** The chosen day as YYYY-MM-DD, or null when none. */
   value: string | null;
   onChange: (value: string | null) => void;
-  /** Earliest day that can be picked (YYYY-MM-DD). */
-  minimum?: string | null;
   placeholder?: string;
 }
 

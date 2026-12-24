@@ -9,6 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/vaibhav/splitit-server/internal/ledger"
 )
 
 // PGStore stores groups, members and invites in PostgreSQL.
@@ -19,18 +21,19 @@ func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 
 const (
 	groupColumns = `id, name, to_char(starts_on, 'YYYY-MM-DD'), to_char(ends_on, 'YYYY-MM-DD'),
-		currency, version, created_at, updated_at`
+		currency, covers, version, created_at, updated_at`
 	memberColumns = "id, group_id, user_id, display_name, joined_at, removed_at"
 	inviteColumns = "id, group_id, token_hash, COALESCE(created_by, ''), created_at, expires_at, revoked_at"
 	// The same columns for queries that join groups (g) and members (m).
 	groupColumnsG = `g.id, g.name, to_char(g.starts_on, 'YYYY-MM-DD'), to_char(g.ends_on, 'YYYY-MM-DD'),
-		g.currency, g.version, g.created_at, g.updated_at`
+		g.currency, g.covers, g.version, g.created_at, g.updated_at`
 	memberColumnsM = "m.id, m.group_id, m.user_id, m.display_name, m.joined_at, m.removed_at"
 )
 
 func scanGroup(row pgx.Row) (Group, error) {
 	var g Group
-	err := row.Scan(&g.ID, &g.Name, &g.StartsOn, &g.EndsOn, &g.Currency, &g.Version, &g.CreatedAt, &g.UpdatedAt)
+	err := row.Scan(&g.ID, &g.Name, &g.StartsOn, &g.EndsOn, &g.Currency, &g.Covers, &g.Version,
+		&g.CreatedAt, &g.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Group{}, ErrNotFound
 	}
@@ -101,7 +104,7 @@ func (s *PGStore) ListForUser(ctx context.Context, userID string, after *ListCur
 	for rows.Next() {
 		var l ListedGroup
 		g := &l.Group
-		if err := rows.Scan(&g.ID, &g.Name, &g.StartsOn, &g.EndsOn, &g.Currency, &g.Version,
+		if err := rows.Scan(&g.ID, &g.Name, &g.StartsOn, &g.EndsOn, &g.Currency, &g.Covers, &g.Version,
 			&g.CreatedAt, &g.UpdatedAt, &l.MyMemberID); err != nil {
 			return nil, fmt.Errorf("scan listed group: %w", err)
 		}
@@ -116,11 +119,25 @@ func (s *PGStore) UpdateGroup(ctx context.Context, g Group, expectedVersion int6
 		SET name = $3, starts_on = $4::date, ends_on = $5::date, version = version + 1, updated_at = $6
 		WHERE id = $1 AND version = $2 AND deleted_at IS NULL
 		RETURNING `+groupColumns, g.ID, expectedVersion, g.Name, g.StartsOn, g.EndsOn, g.UpdatedAt))
+	return s.goneOrConflict(ctx, g.ID, updated, err)
+}
+
+// UpdateCovers replaces the cover rules only if the version still matches (optimistic lock).
+func (s *PGStore) UpdateCovers(ctx context.Context, groupID string, covers []ledger.Cover,
+	expectedVersion int64, at time.Time) (Group, error) {
+	updated, err := scanGroup(s.pool.QueryRow(ctx, `UPDATE groups
+		SET covers = $3, version = version + 1, updated_at = $4
+		WHERE id = $1 AND version = $2 AND deleted_at IS NULL
+		RETURNING `+groupColumns, groupID, expectedVersion, covers, at))
+	return s.goneOrConflict(ctx, groupID, updated, err)
+}
+
+// goneOrConflict explains an update that matched no row: the group is gone, or someone saved first.
+func (s *PGStore) goneOrConflict(ctx context.Context, groupID string, updated Group, err error) (Group, error) {
 	if !errors.Is(err, ErrNotFound) {
 		return updated, err
 	}
-	// No row matched: either the group is gone or someone saved first.
-	if _, err := s.GetGroup(ctx, g.ID); err != nil {
+	if _, err := s.GetGroup(ctx, groupID); err != nil {
 		return Group{}, err
 	}
 	return Group{}, ErrVersionConflict

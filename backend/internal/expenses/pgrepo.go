@@ -314,6 +314,34 @@ func (s *PGStore) Totals(ctx context.Context, groupID string) ([]Totals, error) 
 	return out, rows.Err()
 }
 
+// SharedBillsOf reads the live shared expenses these members have a part in.
+func (s *PGStore) SharedBillsOf(ctx context.Context, groupID string, memberIDs []string) ([]ledger.CoverBill, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT e.id, e.category, s.member_id, s.amount_paise
+		FROM expenses e JOIN expense_shares s ON s.expense_id = e.id
+		WHERE e.group_id = $1 AND e.kind = 'shared' AND e.deleted_at IS NULL
+			AND s.member_id = ANY($2)
+		ORDER BY e.id`, groupID, memberIDs)
+	if err != nil {
+		return nil, fmt.Errorf("shared bills: %w", err)
+	}
+	defer rows.Close()
+	var out []ledger.CoverBill
+	for rows.Next() {
+		var id, category string
+		var share ledger.Portion
+		if err := rows.Scan(&id, &category, &share.Member, &share.Amount); err != nil {
+			return nil, fmt.Errorf("scan shared bill: %w", err)
+		}
+		if n := len(out); n == 0 || out[n-1].ID != id {
+			out = append(out, ledger.CoverBill{ID: id, Category: category})
+		}
+		last := &out[len(out)-1]
+		last.Shares = append(last.Shares, share)
+	}
+	return out, rows.Err()
+}
+
 // LastSeqs gives each group's latest change number as its viewer member sees it: the same
 // rows Changes returns (shared expenses, their own personal ones, settlements; deletes
 // included), so a client whose feed cursor equals it is up to date. Keyed by group id;

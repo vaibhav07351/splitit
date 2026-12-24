@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/vaibhav/splitit-server/internal/ledger"
 	"github.com/vaibhav/splitit-server/internal/platform/httpx"
 )
 
@@ -74,6 +75,20 @@ func (m *memStore) UpdateGroup(_ context.Context, g Group, expected int64) (Grou
 	cur.Name, cur.StartsOn, cur.EndsOn, cur.UpdatedAt = g.Name, g.StartsOn, g.EndsOn, g.UpdatedAt
 	cur.Version++
 	m.groups[g.ID] = cur
+	return cur, nil
+}
+
+func (m *memStore) UpdateCovers(_ context.Context, id string, covers []ledger.Cover, expected int64, at time.Time) (Group, error) {
+	cur, ok := m.groups[id]
+	if !ok {
+		return Group{}, ErrNotFound
+	}
+	if cur.Version != expected {
+		return Group{}, ErrVersionConflict
+	}
+	cur.Covers, cur.UpdatedAt = covers, at
+	cur.Version++
+	m.groups[id] = cur
 	return cur, nil
 }
 
@@ -467,5 +482,66 @@ func TestForgetUserKeepsHistoryWithoutTheName(t *testing.T) {
 	members, _ := svc.store.ListMembers(ctx, d.Group.ID)
 	if members[0].ID != d.MyMemberID || members[0].DisplayName != FormerMemberName || members[0].Joined {
 		t.Fatalf("member row = %+v", members[0])
+	}
+}
+
+func TestSetCovers(t *testing.T) {
+	svc, _, _ := newTestService(t)
+	d := nainital(t, svc)
+	ctx := context.Background()
+	me, vimal, ansh := d.Members[0].ID, d.Members[1].ID, d.Members[2].ID
+	covers := []ledger.Cover{{Member: ansh, Payers: []string{me, vimal},
+		Exceptions: []ledger.CoverRule{{Categories: []string{"drinks"}, Payers: []string{vimal}}}}}
+	saved, err := svc.SetCovers(ctx, "u_vaibhav", d.Group.ID, CoversInput{Covers: covers, Version: 1})
+	if err != nil || saved.Version != 2 || len(saved.Covers) != 1 || saved.Covers[0].Member != ansh {
+		t.Fatalf("set: %+v %v", saved, err)
+	}
+	if saved.Covers[0].Exceptions[0].ExpenseIDs == nil {
+		t.Fatal("lists must be [] in JSON, never null")
+	}
+	if saved.Name != "Amritsar / Nainital" || saved.StartsOn == nil {
+		t.Fatalf("covers must not touch the name or dates: %+v", saved)
+	}
+	var conflict *ConflictError
+	if _, err := svc.SetCovers(ctx, "u_vaibhav", d.Group.ID, CoversInput{Version: 1}); !errors.As(err, &conflict) ||
+		len(conflict.Group.Covers) != 1 {
+		t.Fatalf("stale save: %v", err)
+	}
+	if _, err := svc.SetCovers(ctx, "u_out", d.Group.ID, CoversInput{Version: 2}); !errors.Is(err, httpx.ErrNotFound) {
+		t.Fatalf("outsider: %v", err)
+	}
+	cleared, err := svc.SetCovers(ctx, "u_vaibhav", d.Group.ID, CoversInput{Version: 2})
+	if err != nil || cleared.Covers == nil || len(cleared.Covers) != 0 {
+		t.Fatalf("clear: %+v %v", cleared, err)
+	}
+}
+
+func TestSetCoversRefusesBadRules(t *testing.T) {
+	svc, _, _ := newTestService(t)
+	d := nainital(t, svc)
+	me, vimal, ansh := d.Members[0].ID, d.Members[1].ID, d.Members[2].ID
+	rule := func(r ledger.CoverRule) []ledger.Cover {
+		return []ledger.Cover{{Member: ansh, Payers: []string{me}, Exceptions: []ledger.CoverRule{r}}}
+	}
+	cases := map[string][]ledger.Cover{
+		"covered person from another trip": {{Member: "m_other", Payers: []string{me}}},
+		"payer from another trip":          {{Member: ansh, Payers: []string{"m_other"}}},
+		"pays for themselves":              {{Member: ansh, Payers: []string{ansh}}},
+		"a covered person pays":            {{Member: ansh, Payers: []string{vimal}}, {Member: vimal, Payers: []string{me}}},
+		"covered twice":                    {{Member: ansh, Payers: []string{me}}, {Member: ansh, Payers: []string{me}}},
+		"payer twice":                      {{Member: ansh, Payers: []string{me, me}}},
+		"nobody pays":                      {{Member: ansh}},
+		"a part with no expenses":          rule(ledger.CoverRule{Payers: []string{me}}),
+		"bad category":                     rule(ledger.CoverRule{Categories: []string{"<b>"}, Payers: []string{me}}),
+		"bad expense id":                   rule(ledger.CoverRule{ExpenseIDs: []string{"x"}, Payers: []string{me}}),
+		"too many expenses": rule(ledger.CoverRule{
+			ExpenseIDs: make([]string, maxCoverExpenses+1), Payers: []string{me}}),
+	}
+	for name, covers := range cases {
+		_, err := svc.SetCovers(context.Background(), "u_vaibhav", d.Group.ID, CoversInput{Covers: covers, Version: 1})
+		var apiErr *httpx.APIError
+		if !errors.As(err, &apiErr) || apiErr.Status != http.StatusBadRequest {
+			t.Errorf("%s: err = %v, want a 400", name, err)
+		}
 	}
 }

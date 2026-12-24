@@ -11,6 +11,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/vaibhav/splitit-server/internal/ledger"
 	"github.com/vaibhav/splitit-server/internal/platform/httpx"
 	"github.com/vaibhav/splitit-server/internal/platform/secure"
 )
@@ -96,14 +97,7 @@ func (s *Service) Update(ctx context.Context, userID, groupID string, in UpdateI
 	}
 	updated, err := s.store.UpdateGroup(ctx, Group{ID: groupID, Name: name, StartsOn: in.StartsOn,
 		EndsOn: in.EndsOn, UpdatedAt: s.now().UTC()}, in.Version)
-	if !errors.Is(err, ErrVersionConflict) {
-		return updated, err
-	}
-	current, err := s.store.GetGroup(ctx, groupID)
-	if err != nil {
-		return Group{}, err
-	}
-	return Group{}, &ConflictError{Group: current}
+	return s.orConflict(ctx, groupID, updated, err)
 }
 
 // Create makes a group with the caller as its first member plus any placeholders.
@@ -128,7 +122,7 @@ func (s *Service) Create(ctx context.Context, userID string, in CreateInput) (De
 	}
 	now := s.now().UTC()
 	group := Group{ID: groupID, Name: name, StartsOn: in.StartsOn, EndsOn: in.EndsOn,
-		Currency: defaultCurrency, Version: 1, CreatedAt: now, UpdatedAt: now}
+		Currency: defaultCurrency, Covers: []ledger.Cover{}, Version: 1, CreatedAt: now, UpdatedAt: now}
 	me, err := newMember(groupID, fallbackName(myName), &userID, now)
 	if err != nil {
 		return Detail{}, err

@@ -148,6 +148,81 @@ export function balances(
   return out;
 }
 
+/** Which of someone's bills a cover rule takes, and who pays for them. */
+export interface CoverRule {
+  readonly categories: readonly string[];
+  readonly expenseIds: readonly string[];
+  /** Split equally between them. Empty: the covered person pays these themselves. */
+  readonly payers: readonly string[];
+}
+
+/** "Nitin pays Chhoti's drinks, you and Nitin halve the rest." */
+export interface Cover {
+  /** The person who isn't paying. */
+  readonly member: string;
+  /** Who pays every bill that no exception takes. Empty: they pay those themselves. */
+  readonly payers: readonly string[];
+  readonly exceptions: readonly CoverRule[];
+}
+
+export interface CoverBill {
+  readonly id: string;
+  readonly category: string;
+  readonly shares: readonly { member: string; amount: number }[];
+}
+
+/** One part of a cover worked out: how many bills it takes and what each payer owes for it. */
+export interface CoverPart {
+  readonly billCount: number;
+  readonly total: number;
+  readonly portions: readonly { member: string; amount: number }[];
+}
+
+/**
+ * A cover's parts in rule order, "everything else" last. A bill picked by hand beats its
+ * category. Each part is added up first and split once, so odd paise never pile up.
+ */
+export function coverParts(cover: Cover, bills: readonly CoverBill[]): CoverPart[] {
+  const rules = [...cover.exceptions, { payers: cover.payers }];
+  const sums = rules.map(() => ({ billCount: 0, total: 0 }));
+  for (const bill of bills) {
+    const share = bill.shares.find((s) => s.member === cover.member)?.amount ?? 0;
+    if (share > 0) {
+      const sum = sums[coverRuleIndex(cover, bill)]!;
+      sum.billCount += 1;
+      sum.total += share;
+    }
+  }
+  return rules.map(({ payers }, i) => {
+    const { billCount, total } = sums[i]!;
+    const equal = payers.map((member) => ({ member, weight: 1 }));
+    return { billCount, total, portions: byWeight(total, equal, payers.length, '') };
+  });
+}
+
+/** Which exception takes a bill; `exceptions.length` means "everything else". */
+export function coverRuleIndex(cover: Cover, bill: CoverBill): number {
+  const picked = cover.exceptions.findIndex((r) => r.expenseIds.includes(bill.id));
+  if (picked >= 0) {
+    return picked;
+  }
+  const byCategory = cover.exceptions.findIndex((r) => r.categories.includes(bill.category));
+  return byCategory >= 0 ? byCategory : cover.exceptions.length;
+}
+
+/**
+ * What covering moves: from the covered person to each payer. It changes balances exactly like
+ * a settlement does, so pass these to `balances` along with the recorded payments.
+ */
+export function coverTransfers(covers: readonly Cover[], bills: readonly CoverBill[]): Transfer[] {
+  return covers.flatMap((cover) =>
+    coverParts(cover, bills)
+      .flatMap((part) => part.portions)
+      .filter((p) => p.amount > 0)
+      .map((p) => ({ from: cover.member, to: p.member, amount: p.amount })),
+  );
+}
+
 export interface Transfer {
   readonly from: string;
   readonly to: string;

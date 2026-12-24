@@ -37,6 +37,8 @@ type Membership interface {
 	RequireMember(ctx context.Context, userID, groupID string) (string, error)
 	// MemberIDs lists every member id of the group, removed ones included.
 	MemberIDs(ctx context.Context, groupID string) (map[string]bool, error)
+	// Covers lists who pays for members who aren't paying.
+	Covers(ctx context.Context, groupID string) ([]ledger.Cover, error)
 }
 
 // ConflictError means the row changed since the phone last saw it. The handler answers 409
@@ -410,6 +412,14 @@ func (s *Service) Balances(ctx context.Context, userID, groupID string) (Balance
 	for _, t := range totals {
 		byMember[t.MemberID] = ledger.Net(t.PaidPaise, t.SharePaise, t.SentPaise, t.ReceivedPaise)
 	}
+	moved, err := s.coverTransfers(ctx, groupID)
+	if err != nil {
+		return Balances{}, err
+	}
+	for _, t := range moved {
+		byMember[t.From] += t.Amount
+		byMember[t.To] -= t.Amount
+	}
 	ids := make([]string, 0, len(byMember))
 	for id := range byMember {
 		ids = append(ids, id)
@@ -423,6 +433,23 @@ func (s *Service) Balances(ctx context.Context, userID, groupID string) (Balance
 		out.Plan = []ledger.Transfer{}
 	}
 	return out, nil
+}
+
+// coverTransfers works out what covering moves in this group (nothing when nobody is covered).
+func (s *Service) coverTransfers(ctx context.Context, groupID string) ([]ledger.Transfer, error) {
+	covers, err := s.members.Covers(ctx, groupID)
+	if err != nil || len(covers) == 0 {
+		return nil, err
+	}
+	covered := make([]string, len(covers))
+	for i, c := range covers {
+		covered[i] = c.Member
+	}
+	bills, err := s.store.SharedBillsOf(ctx, groupID, covered)
+	if err != nil {
+		return nil, err
+	}
+	return ledger.CoverTransfers(covers, bills), nil
 }
 
 // ErasePersonal removes the personal expenses of a deleted account's members.

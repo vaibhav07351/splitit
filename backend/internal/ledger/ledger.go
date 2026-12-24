@@ -7,6 +7,7 @@ package ledger
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -72,12 +73,12 @@ func Split(total int64, method Method, parts []Portion, payer string) ([]Portion
 		for i, p := range parts {
 			weighted[i] = Portion{Member: p.Member, Weight: 1}
 		}
-		return byWeight(total, weighted, payer)
+		return byWeight(total, weighted, payer), nil
 	case MethodShares:
 		if err := positiveWeights(parts); err != nil {
 			return nil, err
 		}
-		return byWeight(total, parts, payer)
+		return byWeight(total, parts, payer), nil
 	case MethodPercent:
 		if err := positiveWeights(parts); err != nil {
 			return nil, err
@@ -85,7 +86,7 @@ func Split(total int64, method Method, parts []Portion, payer string) ([]Portion
 		if sumWeights(parts) != PercentBasis {
 			return nil, ErrPercentTotal
 		}
-		return byWeight(total, parts, payer)
+		return byWeight(total, parts, payer), nil
 	case MethodExact:
 		if err := positiveWeights(parts); err != nil {
 			return nil, err
@@ -105,7 +106,7 @@ func Split(total int64, method Method, parts []Portion, payer string) ([]Portion
 
 // byWeight gives each member floor(total * weight / sum) and hands out the leftover paise.
 // total <= 1e8 and weights are bounded by the callers, so the products fit in int64.
-func byWeight(total int64, parts []Portion, payer string) ([]Portion, error) {
+func byWeight(total int64, parts []Portion, payer string) []Portion {
 	sum := sumWeights(parts)
 	out := make([]Portion, len(parts))
 	var given int64
@@ -121,7 +122,7 @@ func byWeight(total int64, parts []Portion, payer string) ([]Portion, error) {
 		out[i].Amount++
 		given++
 	}
-	return out, nil
+	return out
 }
 
 // remainderOrder is the payer's index first (if they are in the split), then the rest in order.
@@ -280,6 +281,81 @@ func SettlePlan(balances map[string]int64) []Transfer {
 		}
 	}
 	return plan
+}
+
+// CoverRule is some of a covered person's bills and who pays for them.
+type CoverRule struct {
+	Categories []string `json:"categories"`
+	ExpenseIDs []string `json:"expenseIds"`
+	// Payers split these bills equally. Empty: the covered person pays them themselves.
+	Payers []string `json:"payers"`
+}
+
+// Cover says who pays for a member who isn't paying: "Nitin pays Chhoti's drinks, Vaibhav and
+// Nitin halve the rest". Payers take every bill that no exception does.
+type Cover struct {
+	Member     string      `json:"member"`
+	Payers     []string    `json:"payers"`
+	Exceptions []CoverRule `json:"exceptions"`
+}
+
+// CoverBill is what covering needs from a shared expense.
+type CoverBill struct {
+	ID       string
+	Category string
+	Shares   []Portion
+}
+
+// CoverTransfers returns what covering moves, from the covered person to each payer. It changes
+// balances exactly like a settlement does. A bill picked by hand beats its category. Each rule's
+// bills are added up first and split once, so odd paise never pile up.
+func CoverTransfers(covers []Cover, bills []CoverBill) []Transfer {
+	var out []Transfer
+	for _, c := range covers {
+		totals := make([]int64, len(c.Exceptions)+1) // the last one is "everything else"
+		for _, b := range bills {
+			for _, s := range b.Shares {
+				if s.Member == c.Member {
+					totals[coverRuleIndex(c, b)] += s.Amount
+				}
+			}
+		}
+		for i, total := range totals {
+			payers := c.Payers
+			if i < len(c.Exceptions) {
+				payers = c.Exceptions[i].Payers
+			}
+			for _, p := range splitEqually(total, payers) {
+				if p.Amount > 0 {
+					out = append(out, Transfer{From: c.Member, To: p.Member, Amount: p.Amount})
+				}
+			}
+		}
+	}
+	return out
+}
+
+func coverRuleIndex(c Cover, b CoverBill) int {
+	for i, r := range c.Exceptions {
+		if slices.Contains(r.ExpenseIDs, b.ID) {
+			return i
+		}
+	}
+	for i, r := range c.Exceptions {
+		if slices.Contains(r.Categories, b.Category) {
+			return i
+		}
+	}
+	return len(c.Exceptions)
+}
+
+// splitEqually divides a total that is not one bill (so no amount limit) between members.
+func splitEqually(total int64, members []string) []Portion {
+	parts := make([]Portion, len(members))
+	for i, m := range members {
+		parts[i] = Portion{Member: m, Weight: 1}
+	}
+	return byWeight(total, parts, "")
 }
 
 // CheckSettlement validates a recorded payment between two members of the group.

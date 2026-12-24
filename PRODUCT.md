@@ -32,7 +32,9 @@ and treats "what did this trip cost me" as the main screen, not an afterthought.
 ## Operating Context
 
 - Expenses are added mid-trip, often with poor signal: everything works offline and syncs later.
-- One-line quick add ("1300 paragliding video me + vimal") is parsed, then confirmed.
+- Adding an expense is one page: category tiles (most used first, guessed from the name),
+  amount, who paid, who shares it, with each person's part shown big.
+- A friend who isn't paying can be covered: others take their share, whole or by category.
 - Money moves outside the app, in the person's own UPI app; SplitIt records that it happened.
 - Friends join through invite links and can claim a placeholder name already used on expenses.
 - Home is a memory list first: trips by year with dates and counts; amounts are shown only when

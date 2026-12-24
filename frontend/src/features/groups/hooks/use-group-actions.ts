@@ -11,9 +11,10 @@ import {
   memberNames,
   previewInvite,
   TripChangedError,
+  updateCovers,
   updateGroup,
 } from '@/features/groups/services/groups.service';
-import type { NewGroupInput, TripDetailsInput } from '@/features/groups/types/group';
+import type { CoversInput, NewGroupInput, TripDetailsInput } from '@/features/groups/types/group';
 
 export { activeMembers, MAX_GROUP_NAME, MAX_MEMBER_NAME, memberNames, TripChangedError };
 
@@ -23,6 +24,7 @@ export function useGroupActions(uid: string) {
     () => ({
       createGroup: (input: NewGroupInput) => createGroup(uid, input),
       updateGroup: (groupId: string, input: TripDetailsInput) => updateGroup(uid, groupId, input),
+      updateCovers: (groupId: string, input: CoversInput) => updateCovers(uid, groupId, input),
       addFriend: (groupId: string, name: string) => addFriend(uid, groupId, name),
       createInviteLink: (groupId: string) => createInviteLink(groupId),
       previewInvite: (token: string) => previewInvite(token),

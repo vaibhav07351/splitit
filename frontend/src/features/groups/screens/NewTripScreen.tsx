@@ -8,7 +8,6 @@ import {
   type TripDetails,
 } from '@/features/groups/components/TripDetailsFields';
 import { MAX_MEMBER_NAME, useGroupActions } from '@/features/groups/hooks/use-group-actions';
-import { tripDatesProblem } from '@/features/groups/utils/trip-dates';
 import { toUserMessage } from '@/shared/errors/app-error';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
@@ -25,7 +24,6 @@ export function NewTripScreen(): ReactNode {
   const actions = useGroupActions(user?.id ?? '');
   const typography = useStyles(makeTypography);
   const [details, setDetails] = useState<TripDetails>({ name: '', startsOn: null, endsOn: null });
-  const problem = tripDatesProblem(details.startsOn, details.endsOn);
   const name = details.name;
   const [friend, setFriend] = useState('');
   const [friends, setFriends] = useState<string[]>([]);
@@ -40,7 +38,7 @@ export function NewTripScreen(): ReactNode {
   }
 
   async function onCreate(): Promise<void> {
-    if (!user || !name.trim() || problem) {
+    if (!user || !name.trim()) {
       return;
     }
     setSaving(true);
@@ -66,12 +64,12 @@ export function NewTripScreen(): ReactNode {
         <Button
           label="Start trip"
           loading={saving}
-          disabled={!name.trim() || Boolean(problem) || saving}
+          disabled={!name.trim() || saving}
           onPress={() => void onCreate()}
         />
       }
     >
-      <TripDetailsFields value={details} onChange={setDetails} problem={problem} autoFocusName />
+      <TripDetailsFields value={details} onChange={setDetails} autoFocusName />
       <SectionTitle title="Who's coming" />
       <Text style={[typography.caption, styles.hint]}>
         Add friends by name. You can send them a link to join later, and they pick their name.

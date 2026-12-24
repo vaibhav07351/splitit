@@ -277,5 +277,126 @@
         { "from": "c", "to": "a", "amount": 1000 }
       ]
     }
+  ],
+  "covers": [
+    {
+      "name": "the Excel trip: Nitin pays Chhoti's drinks and smoke, Vaibhav and Nitin halve the rest",
+      "members": ["nitin", "apoorv", "chhoti", "vaibhav"],
+      "covers": [
+        {"member": "chhoti", "payers": ["vaibhav", "nitin"], "exceptions": [{"categories": ["drinks"], "expenseIds": [], "payers": ["nitin"]}]}
+      ],
+      "bills": [
+        {"id": "e_1", "title": "Food", "category": "food", "total": 118000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_2", "title": "Gas", "category": "fuel", "total": 40100, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_3", "title": "Hotel", "category": "stay", "total": 750000, "payer": "vaibhav", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_4", "title": "Daaru", "category": "drinks", "total": 240000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_5", "title": "Lunch", "category": "food", "total": 80000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_6", "title": "Daaru", "category": "drinks", "total": 110000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_7", "title": "Siddu", "category": "food", "total": 15000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_8", "title": "Milk Cake", "category": "food", "total": 5000, "payer": "apoorv", "between": ["nitin", "apoorv", "vaibhav"]},
+        {"id": "e_9", "title": "Hotel", "category": "stay", "total": 750000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_10", "title": "Food", "category": "food", "total": 270000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_11", "title": "Connect", "category": "drinks", "total": 30000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_12", "title": "Palace", "category": "sightseeing", "total": 80000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_13", "title": "Magnet", "category": "shopping", "total": 30000, "payer": "nitin", "between": ["nitin", "apoorv", "vaibhav"]},
+        {"id": "e_14", "title": "Momo", "category": "food", "total": 16500, "payer": "vaibhav", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_15", "title": "Gas", "category": "fuel", "total": 69000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_16", "title": "Chips", "category": "food", "total": 23500, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_17", "title": "Petrol", "category": "fuel", "total": 100000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_18", "title": "Bowling", "category": "entertainment", "total": 132000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_19", "title": "Food", "category": "food", "total": 86200, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_20", "title": "Beer", "category": "drinks", "total": 86000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_21", "title": "Gas", "category": "fuel", "total": 88000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_22", "title": "Dinner", "category": "food", "total": 109000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_23", "title": "Gas", "category": "fuel", "total": 76200, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_24", "title": "Cigarette", "category": "drinks", "total": 99000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]}
+      ],
+      "expectTransfers": [
+        {"from": "chhoti", "to": "nitin", "amount": 188332},
+        {"from": "chhoti", "to": "vaibhav", "amount": 350438},
+        {"from": "chhoti", "to": "nitin", "amount": 350437}
+      ],
+      "expectPlan": [
+        {"from": "vaibhav", "to": "nitin", "amount": 296479},
+        {"from": "apoorv", "to": "nitin", "amount": 25576}
+      ],
+      "expectBalances": {"nitin": 322055, "apoorv": -25576, "chhoti": 0, "vaibhav": -296479}
+    },
+    {
+      "name": "the Excel trip with nobody covered",
+      "members": ["nitin", "apoorv", "chhoti", "vaibhav"],
+      "covers": [],
+      "bills": [
+        {"id": "e_1", "title": "Food", "category": "food", "total": 118000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_2", "title": "Gas", "category": "fuel", "total": 40100, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_3", "title": "Hotel", "category": "stay", "total": 750000, "payer": "vaibhav", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_4", "title": "Daaru", "category": "drinks", "total": 240000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_5", "title": "Lunch", "category": "food", "total": 80000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_6", "title": "Daaru", "category": "drinks", "total": 110000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_7", "title": "Siddu", "category": "food", "total": 15000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_8", "title": "Milk Cake", "category": "food", "total": 5000, "payer": "apoorv", "between": ["nitin", "apoorv", "vaibhav"]},
+        {"id": "e_9", "title": "Hotel", "category": "stay", "total": 750000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_10", "title": "Food", "category": "food", "total": 270000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_11", "title": "Connect", "category": "drinks", "total": 30000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_12", "title": "Palace", "category": "sightseeing", "total": 80000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_13", "title": "Magnet", "category": "shopping", "total": 30000, "payer": "nitin", "between": ["nitin", "apoorv", "vaibhav"]},
+        {"id": "e_14", "title": "Momo", "category": "food", "total": 16500, "payer": "vaibhav", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_15", "title": "Gas", "category": "fuel", "total": 69000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_16", "title": "Chips", "category": "food", "total": 23500, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_17", "title": "Petrol", "category": "fuel", "total": 100000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_18", "title": "Bowling", "category": "entertainment", "total": 132000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_19", "title": "Food", "category": "food", "total": 86200, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_20", "title": "Beer", "category": "drinks", "total": 86000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]},
+        {"id": "e_21", "title": "Gas", "category": "fuel", "total": 88000, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_22", "title": "Dinner", "category": "food", "total": 109000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_23", "title": "Gas", "category": "fuel", "total": 76200, "payer": "apoorv", "between": ["nitin", "apoorv", "chhoti", "vaibhav"]},
+        {"id": "e_24", "title": "Cigarette", "category": "drinks", "total": 99000, "payer": "nitin", "between": ["nitin", "apoorv", "chhoti"]}
+      ],
+      "expectTransfers": [],
+      "expectPlan": [
+        {"from": "chhoti", "to": "nitin", "amount": 860824},
+        {"from": "chhoti", "to": "vaibhav", "amount": 28383},
+        {"from": "apoorv", "to": "vaibhav", "amount": 25576}
+      ],
+      "expectBalances": {"nitin": 860824, "apoorv": -25576, "chhoti": -889207, "vaibhav": 53959}
+    },
+    {
+      "name": "a bill picked by hand beats its category; no payers means they pay it themselves",
+      "members": ["a", "b", "c"],
+      "covers": [
+        {"member": "c", "payers": [], "exceptions": [{"categories": ["drinks"], "expenseIds": [], "payers": ["a"]}, {"categories": [], "expenseIds": ["e_rum"], "payers": ["b"]}]}
+      ],
+      "bills": [
+        {"id": "e_hotel", "title": "Hotel", "category": "stay", "total": 30000, "payer": "a", "between": ["a", "b", "c"]},
+        {"id": "e_beer", "title": "Beer", "category": "drinks", "total": 9000, "payer": "a", "between": ["a", "b", "c"]},
+        {"id": "e_rum", "title": "Rum", "category": "drinks", "total": 6000, "payer": "b", "between": ["b", "c"]}
+      ],
+      "expectTransfers": [
+        {"from": "c", "to": "a", "amount": 3000},
+        {"from": "c", "to": "b", "amount": 3000}
+      ],
+      "expectPlan": [
+        {"from": "b", "to": "a", "amount": 13000},
+        {"from": "c", "to": "a", "amount": 10000}
+      ],
+      "expectBalances": {"a": 23000, "b": -13000, "c": -10000}
+    },
+    {
+      "name": "an odd paisa goes to the first payer, and a zero part moves nothing",
+      "members": ["a", "b", "c"],
+      "covers": [
+        {"member": "c", "payers": ["b", "a"], "exceptions": [{"categories": ["stay"], "expenseIds": [], "payers": ["a", "b"]}]}
+      ],
+      "bills": [
+        {"id": "e_tiny", "title": "Toffee", "category": "snacks", "total": 3, "payer": "a", "between": ["a", "b", "c"]}
+      ],
+      "expectTransfers": [
+        {"from": "c", "to": "b", "amount": 1}
+      ],
+      "expectPlan": [
+        {"from": "b", "to": "a", "amount": 2}
+      ],
+      "expectBalances": {"a": 2, "b": -2, "c": 0}
+    }
   ]
 }

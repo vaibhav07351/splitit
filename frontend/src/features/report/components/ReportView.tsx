@@ -1,215 +1,219 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CATEGORY_LABELS } from '@/features/expenses/types/expense';
-import type { TripReport } from '@/features/report/utils/trip-report';
-import { formatRupees, percentOf } from '@/shared/money/money';
-import { SEP } from '@/shared/utils/text';
+import { CoverSummary } from '@/features/cover/components/CoverSummary';
+import { InsightTiles } from '@/features/report/components/InsightTiles';
+import { PeopleTable } from '@/features/report/components/PeopleTable';
+import { WhereItWent } from '@/features/report/components/WhereItWent';
+import { balanceLine } from '@/features/report/utils/balance-line';
+import type { TripInsights } from '@/features/report/utils/trip-insights';
+import type { PersonTotals, SettleUp, TripReport } from '@/features/report/utils/trip-report';
+import type { Cover } from '@/shared/money/ledger';
+import { formatRupees } from '@/shared/money/money';
 import { Card } from '@/shared/ui/Card';
-import { SectionTitle } from '@/shared/ui/SectionTitle';
-import { usePalette, useStyles } from '@/theme/ThemeProvider';
-import { fonts, makeTypography, radii, spacing, typeScale, type Palette } from '@/theme/tokens';
+import { personWords } from '@/shared/utils/person-words';
+import { useStyles } from '@/theme/ThemeProvider';
+import { fonts, radii, spacing, typeScale, type Palette } from '@/theme/tokens';
 
 interface ReportViewProps {
+  /** The trip from `person`'s side. */
   report: TripReport;
-  /** My balance: negative = I owe, positive = I get back. */
-  myBalance: number;
+  insights: TripInsights;
+  settle: SettleUp;
+  covers: readonly Cover[];
+  person: string;
+  /** Everyone's totals, you first whoever is shown. */
+  people: readonly PersonTotals[];
   names: Readonly<Record<string, string>>;
+  onSettle: () => void;
+  onCover: () => void;
 }
 
-/** "What the trip really cost you": the home of a trip (concept C). */
-export function ReportView({ report, myBalance, names }: ReportViewProps): ReactNode {
+/** The trip at a glance: what it cost one person and the group, where it went, and who stands where. */
+export function ReportView({
+  report,
+  insights,
+  settle,
+  covers,
+  person,
+  people,
+  names,
+  onSettle,
+  onCover,
+}: ReportViewProps): ReactNode {
   const styles = useStyles(makeStyles);
-  const typography = useStyles(makeTypography);
-  const palette = usePalette();
-  const biggest = report.byCategory[0]?.amountPaise ?? 0;
-  const everyone = Object.entries(report.groupShares).sort((a, b) => b[1] - a[1]);
-
+  const { isYou, name } = personWords(person, names);
   return (
     <View style={styles.root}>
-      <View>
-        <Text style={typography.subtitle}>What the trip really cost you</Text>
-        <Text style={styles.hero} accessibilityRole="header">
-          {formatRupees(report.realSpendPaise)}
-        </Text>
-      </View>
-
-      <View style={styles.tiles}>
-        <Tile label="Paid upfront" value={formatRupees(report.paidUpfrontPaise)} />
-        <Tile label="Your shares" value={formatRupees(report.sharesPaise)} />
-        <Tile label="Personal" value={formatRupees(report.personalPaise)} />
-      </View>
-
-      <BalancePill balance={myBalance} />
-
-      <SectionTitle title="Where it went" />
-      {report.byCategory.length === 0 ? (
-        <Text style={typography.caption}>Your spending by category shows here.</Text>
-      ) : (
-        <View style={styles.bars}>
-          {report.byCategory.map((c, i) => (
-            <View key={c.category} style={styles.barRow}>
-              <View style={styles.barLabels}>
-                <Text style={styles.barName}>{CATEGORY_LABELS[c.category]}</Text>
-                <Text style={typography.caption}>
-                  {formatRupees(c.amountPaise)}
-                  {SEP}
-                  {percentOf(c.amountPaise, report.realSpendPaise)}%
-                </Text>
-              </View>
-              <View style={styles.track}>
-                <View
-                  style={[
-                    styles.fill,
-                    {
-                      width: `${Math.max(2, Math.round((c.amountPaise / biggest) * 100))}%`,
-                      backgroundColor: palette.chart[i % palette.chart.length],
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-          ))}
+      <Card style={styles.hero}>
+        <View style={styles.heroRow}>
+          <View style={styles.mine}>
+            <Text style={styles.label} numberOfLines={1}>
+              The trip cost {name}
+            </Text>
+            <Text
+              style={styles.cost}
+              accessibilityRole="header"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {formatRupees(report.realSpendPaise)}
+            </Text>
+          </View>
+          <View style={styles.group}>
+            <Text style={styles.label}>Group spent</Text>
+            <Text style={styles.total} numberOfLines={1}>
+              {formatRupees(report.groupTotalPaise)}
+            </Text>
+          </View>
         </View>
-      )}
-
-      {everyone.length > 1 ? (
-        <>
-          <SectionTitle title="Everyone's share of the trip" />
-          <Card>
-            {everyone.map(([member, amount]) => (
-              <View key={member} style={styles.shareRow}>
-                <Text style={typography.body} numberOfLines={1}>
-                  {names[member] ?? 'Former member'}
-                </Text>
-                <Text style={styles.shareAmount}>{formatRupees(amount)}</Text>
-              </View>
-            ))}
-            <View style={[styles.shareRow, styles.totalRow]}>
-              <Text style={typography.caption}>Trip total (shared)</Text>
-              <Text style={styles.shareAmount}>{formatRupees(report.groupTotalPaise)}</Text>
-            </View>
-          </Card>
-        </>
-      ) : null}
+        <CostParts report={report} person={person} names={names} />
+        {isYou ? null : (
+          <Text style={styles.parts}>Expenses {name} keeps private aren't in here.</Text>
+        )}
+        <Balance settle={settle} person={person} names={names} onPress={onSettle} />
+      </Card>
+      <WhereItWent report={report} person={person} names={names} />
+      <Card style={styles.people}>
+        <PeopleTable people={people} balances={settle.balances} names={names} />
+        <CoverSummary covers={covers} names={names} onPress={onCover} />
+      </Card>
+      <InsightTiles insights={insights} person={person} names={names} />
     </View>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }): ReactNode {
+/** "Your share Rs 7,125.41 + for Chhoti Rs 3,504.38", only when there is more than one part. */
+function CostParts({
+  report,
+  person,
+  names,
+}: Pick<ReportViewProps, 'report' | 'person' | 'names'>): ReactNode {
   const styles = useStyles(makeStyles);
-  return (
-    <View style={styles.tile}>
-      <Text style={styles.tileLabel}>{label}</Text>
-      <Text style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-    </View>
-  );
+  const { isYou, possessive } = personWords(person, names);
+  const parts = [
+    { sign: '+', label: `${possessive} share`, amount: report.sharesPaise },
+    { sign: '+', label: 'just yours', amount: report.personalPaise },
+    ...report.covering.map((c) => ({
+      sign: '+',
+      label: `for ${personWords(c.member, names).name}`,
+      amount: c.amountPaise,
+    })),
+    { sign: '-', label: isYou ? 'paid for you' : 'paid for them', amount: report.coveredPaise },
+  ].filter((p) => p.amount > 0);
+  if (parts.length < 2) {
+    return null;
+  }
+  const text = parts
+    .map((p, i) => `${i === 0 ? '' : `${p.sign} `}${p.label} ${formatRupees(p.amount)}`)
+    .join(' ');
+  return <Text style={styles.parts}>{text.charAt(0).toUpperCase() + text.slice(1)}</Text>;
 }
 
-/** "You owe Rs 1,262.33" / "You get back ..." / "You're settled": words, never colour alone. */
-export function BalancePill({ balance }: { balance: number }): ReactNode {
+/** "You owe Nitin Rs 2,964.79": words, never colour alone. Opens Settle. */
+function Balance({
+  settle,
+  person,
+  names,
+  onPress,
+}: Pick<ReportViewProps, 'settle' | 'person' | 'names'> & { onPress: () => void }): ReactNode {
   const styles = useStyles(makeStyles);
-  const owes = balance < 0;
-  const text =
-    balance === 0
-      ? "You're all settled"
-      : owes
-        ? `You owe ${formatRupees(-balance)}`
-        : `You get back ${formatRupees(balance)}`;
+  const { text, tone } = balanceLine(settle, person, names);
+  const colour = tone === 'owe' ? styles.oweText : styles.owedText;
+  if (!settle.balances[person]) {
+    return (
+      <View style={[styles.balance, styles.owed]}>
+        <Text style={[styles.balanceText, colour]}>{text}</Text>
+      </View>
+    );
+  }
   return (
-    <View style={[styles.pill, owes ? styles.pillOwe : styles.pillOwed]}>
-      <Text style={[styles.pillText, owes ? styles.pillTextOwe : styles.pillTextOwed]}>{text}</Text>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${text}. Open Settle`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.balance,
+        tone === 'owe' ? styles.owe : styles.owed,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={[styles.balanceText, colour]}>{text}</Text>
+      <Text style={[styles.settle, colour]}>Settle</Text>
+    </Pressable>
   );
 }
 
 const makeStyles = (c: Palette) =>
   StyleSheet.create({
     root: {
-      gap: spacing.md,
+      gap: 10,
     },
     hero: {
-      fontFamily: fonts.display,
-      fontSize: typeScale.hero,
-      color: c.text,
-      letterSpacing: -0.5,
+      paddingVertical: 12,
     },
-    tiles: {
+    heroRow: {
       flexDirection: 'row',
-      gap: spacing.sm,
+      alignItems: 'flex-end',
+      gap: spacing.md,
     },
-    tile: {
+    mine: {
       flex: 1,
       minWidth: 0,
-      backgroundColor: c.cardRaised,
-      borderRadius: radii.sm,
-      padding: spacing.sm,
-      gap: 2,
     },
-    tileLabel: {
+    group: {
+      alignItems: 'flex-end',
+    },
+    label: {
       fontFamily: fonts.body,
-      fontSize: typeScale.caption,
+      fontSize: typeScale.small,
       color: c.textMuted,
     },
-    tileValue: {
-      fontFamily: fonts.bodyBold,
-      fontSize: typeScale.bodyLarge,
+    cost: {
+      fontFamily: fonts.display,
+      fontSize: typeScale.displayLarge,
+      lineHeight: 36,
       color: c.text,
     },
-    pill: {
-      alignSelf: 'flex-start',
-      borderRadius: radii.pill,
-      paddingHorizontal: spacing.md,
-      paddingVertical: 6,
+    total: {
+      fontFamily: fonts.displayMedium,
+      fontSize: typeScale.title2,
+      lineHeight: 34,
+      color: c.text,
     },
-    pillOwe: { backgroundColor: c.oweSoft },
-    pillOwed: { backgroundColor: c.owedSoft },
-    pillText: { fontFamily: fonts.bodySemiBold, fontSize: typeScale.small },
-    pillTextOwe: { color: c.owe },
-    pillTextOwed: { color: c.owed },
-    bars: {
-      gap: spacing.md,
-    },
-    barRow: {
-      gap: 6,
-    },
-    barLabels: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: spacing.sm,
-    },
-    barName: {
-      fontFamily: fonts.bodySemiBold,
+    parts: {
+      fontFamily: fonts.body,
       fontSize: typeScale.small,
-      color: c.text,
+      lineHeight: 18,
+      color: c.textMuted,
     },
-    track: {
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: c.chartTrack,
-      overflow: 'hidden',
-    },
-    fill: {
-      height: 8,
-      borderRadius: 4,
-    },
-    shareRow: {
+    balance: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: spacing.md,
-      paddingVertical: 6,
+      alignItems: 'center',
+      gap: spacing.sm,
+      borderRadius: radii.xs,
+      paddingHorizontal: 12,
+      minHeight: 40,
     },
-    totalRow: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: c.border,
-      marginTop: spacing.xs,
-      paddingTop: spacing.sm,
-    },
-    shareAmount: {
+    owe: { backgroundColor: c.oweSoft },
+    owed: { backgroundColor: c.owedSoft },
+    oweText: { color: c.owe },
+    owedText: { color: c.owed },
+    balanceText: {
+      flex: 1,
+      minWidth: 0,
       fontFamily: fonts.bodySemiBold,
       fontSize: typeScale.body,
-      color: c.text,
+    },
+    settle: {
+      fontFamily: fonts.bodySemiBold,
+      fontSize: typeScale.small,
+      textDecorationLine: 'underline',
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    people: {
+      paddingVertical: 12,
     },
   });

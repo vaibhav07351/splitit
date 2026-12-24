@@ -6,8 +6,10 @@ import { useSession } from '@/features/auth/hooks/use-session';
 import { ExpenseList } from '@/features/expenses/components/ExpenseList';
 import type { OutboxItem } from '@/features/expenses/hooks/use-trip';
 import { useGroupActions } from '@/features/groups/hooks/use-group-actions';
+import { PersonPicker } from '@/features/report/components/PersonPicker';
 import { ReportView } from '@/features/report/components/ReportView';
-import { useTripReport } from '@/features/report/hooks/use-trip-report';
+import { usePersonReport, useTripReport } from '@/features/report/hooks/use-trip-report';
+import { costOfEach } from '@/features/report/utils/trip-report';
 import { SettleView } from '@/features/settle/components/SettleView';
 import { toUserMessage } from '@/shared/errors/app-error';
 import { logger } from '@/shared/logging/logger';
@@ -34,7 +36,7 @@ const TABS = [
   { key: 'settle' as const, label: 'Settle' },
 ];
 
-/** One trip: what it cost you, every expense, and settling up. */
+/** One trip: what it cost you (or a friend), every expense, and settling up. */
 export function TripScreen({ groupId }: { groupId: string }): ReactNode {
   const { user } = useSession();
   const uid = user?.id ?? '';
@@ -42,6 +44,15 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
   const groupActions = useGroupActions(uid);
   const [tab, setTab] = useState<Tab>('report');
   const me = data.detail?.myMemberId ?? '';
+  // Whose side the report and the expenses are shown from; you until a friend is tapped.
+  const [picked, setPicked] = useState<string | null>(null);
+  const person = picked ?? me;
+  const shown = usePersonReport(data, person);
+  const hasExpenses = data.trip.expenses.some((e) => !e.deleted);
+
+  function openCover(): void {
+    router.push({ pathname: '/trip/cover/[id]', params: { id: groupId } });
+  }
 
   function addExpense(): void {
     router.push({ pathname: '/expense/new', params: { groupId } });
@@ -105,7 +116,25 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
     <Screen
       footer={
         tab !== 'settle' ? (
-          <Button label="Add expense" icon="add" onPress={addExpense} disabled={!data.detail} />
+          <View style={styles.footer}>
+            {tab === 'report' && hasExpenses ? (
+              <Button
+                label="Full table"
+                variant="secondary"
+                style={styles.tableButton}
+                onPress={() =>
+                  router.push({ pathname: '/trip/table/[id]', params: { id: groupId } })
+                }
+              />
+            ) : null}
+            <Button
+              label="Add expense"
+              icon="add"
+              style={styles.addButton}
+              onPress={addExpense}
+              disabled={!data.detail}
+            />
+          </View>
         ) : undefined
       }
     >
@@ -135,7 +164,7 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
         loadingLabel="Opening the trip"
         errorTitle="Couldn't open the trip"
       >
-        {data.detail && data.report && data.settle ? (
+        {data.detail && data.report && data.settle && shown.report && shown.insights ? (
           <View style={styles.body}>
             <SegmentedTabs items={TABS} value={tab} onChange={setTab} />
             <ParkedChanges
@@ -143,17 +172,39 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
               onRetry={(opId) => void data.actions.retryParked(opId)}
               onDiscard={(opId) => void data.actions.discardParked(opId)}
             />
-            {tab === 'report' ? (
-              <ReportView
-                report={data.report}
-                myBalance={data.settle.balances[me] ?? 0}
+            {tab !== 'settle' && hasExpenses ? (
+              <PersonPicker
+                costs={costOfEach(data.report, me)}
                 names={data.names}
+                value={person}
+                onPick={setPicked}
               />
+            ) : null}
+            {tab === 'report' ? (
+              hasExpenses ? (
+                <ReportView
+                  report={shown.report}
+                  insights={shown.insights}
+                  settle={data.settle}
+                  covers={data.detail.group.covers}
+                  person={person}
+                  people={data.report.people}
+                  names={data.names}
+                  onSettle={() => setTab('settle')}
+                  onCover={openCover}
+                />
+              ) : (
+                <EmptyState
+                  icon="pie-chart-outline"
+                  title="Your report starts with the first expense"
+                  message="It shows what the trip cost you, what the group spent, and who owes whom."
+                />
+              )
             ) : null}
             {tab === 'expenses' ? (
               <ExpenseList
                 expenses={data.trip.expenses}
-                me={me}
+                person={person}
                 names={data.names}
                 pendingKeys={data.trip.pendingKeys}
                 onAdd={addExpense}
@@ -165,6 +216,8 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
             {tab === 'settle' ? (
               <SettleView
                 settle={data.settle}
+                covers={data.detail.group.covers}
+                onCover={openCover}
                 me={me}
                 names={data.names}
                 onMarkPaid={(t) => void markPaid(t)}
@@ -227,7 +280,18 @@ function ParkedChanges({
 
 const styles = StyleSheet.create({
   body: {
-    gap: spacing.lg,
+    gap: 12,
+  },
+  footer: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  tableButton: {
+    flex: 1,
+    paddingHorizontal: spacing.sm,
+  },
+  addButton: {
+    flex: 2,
   },
   headerActions: {
     flexDirection: 'row',

@@ -4,6 +4,7 @@ import type { Expense } from '@/features/expenses/types/expense';
 import {
   buildExpenseInput,
   emptyForm,
+  exactRemaining,
   formFromExpense,
   type ExpenseForm,
 } from '@/features/expenses/utils/expense-form';
@@ -21,10 +22,10 @@ describe('buildExpenseInput', () => {
       form({
         amountText: '1300',
         title: ' Paragliding video + photos ',
-        category: 'adventure',
         memberIds: ['vaibhav', 'vimal'],
       }),
       'vaibhav',
+      'adventure',
     );
     expect(result).toEqual({
       ok: true,
@@ -53,6 +54,7 @@ describe('buildExpenseInput', () => {
         exactText: { vaibhav: '400', vimal: '50' },
       }),
       'vaibhav',
+      'food',
     );
     expect(bad).toEqual({ ok: false, problem: 'The amounts must add up to the total.' });
     const good = buildExpenseInput(
@@ -64,6 +66,7 @@ describe('buildExpenseInput', () => {
         exactText: { vaibhav: '400', vimal: '53.75' },
       }),
       'vaibhav',
+      'food',
     );
     expect(good.ok && good.perPerson).toEqual([40000, 5375]);
   });
@@ -72,6 +75,7 @@ describe('buildExpenseInput', () => {
     const result = buildExpenseInput(
       form({ amountText: '50', title: 'Bracelet', personal: true, payerId: 'vimal' }),
       'vaibhav',
+      'shopping',
     );
     expect(result.ok && result.input).toMatchObject({
       kind: 'personal',
@@ -81,11 +85,35 @@ describe('buildExpenseInput', () => {
   });
 
   it('explains what is missing', () => {
-    expect(buildExpenseInput(form({ title: 'x' }), 'vaibhav')).toMatchObject({ ok: false });
-    expect(buildExpenseInput(form({ amountText: '10' }), 'vaibhav')).toMatchObject({ ok: false });
-    expect(
-      buildExpenseInput(form({ amountText: '10', title: 'x', memberIds: [] }), 'vaibhav'),
-    ).toEqual({ ok: false, problem: 'Pick who shares it.' });
+    expect(buildExpenseInput(form({ title: 'x' }), 'vaibhav', 'food')).toMatchObject({ ok: false });
+    expect(buildExpenseInput(form({ amountText: '10', memberIds: [] }), 'vaibhav', 'food')).toEqual(
+      { ok: false, problem: 'Pick who shares it.' },
+    );
+  });
+
+  it('names an unnamed expense after its category', () => {
+    const result = buildExpenseInput(form({ amountText: '860', title: ' ' }), 'vaibhav', 'drinks');
+    expect(result.ok && result.input).toMatchObject({
+      title: 'Drinks and smoke',
+      category: 'drinks',
+    });
+  });
+});
+
+describe('exactRemaining', () => {
+  it('says how much is still to be given out, or how much is too much', () => {
+    const typed = (vimal: string) =>
+      exactRemaining(
+        form({
+          amountText: '453.75',
+          method: 'exact',
+          memberIds: ['vaibhav', 'vimal'],
+          exactText: { vaibhav: '400', vimal, ansh: '99' },
+        }),
+      );
+    expect(typed('')).toBe(5375);
+    expect(typed('53.75')).toBe(0);
+    expect(typed('60')).toBe(-625);
   });
 });
 
@@ -114,11 +142,12 @@ describe('formFromExpense', () => {
     const f = formFromExpense(stored);
     expect(f).toMatchObject({
       amountText: '453.75',
+      pickedCategory: 'food',
       payerId: 'singh',
       method: 'exact',
       memberIds: ['vaibhav', 'vimal'],
       exactText: { vaibhav: '400', vimal: '53.75' },
     });
-    expect(buildExpenseInput(f, 'vaibhav').ok).toBe(true);
+    expect(buildExpenseInput(f, 'vaibhav', 'food').ok).toBe(true);
   });
 });

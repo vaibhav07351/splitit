@@ -4,8 +4,10 @@ import { join } from 'node:path';
 
 import {
   balances,
+  coverTransfers,
   settlePlan,
   split,
+  type Cover,
   type LedgerExpense,
   type LedgerSettlement,
   type SplitError,
@@ -28,6 +30,15 @@ interface Fixtures {
     members: string[];
     expenses: LedgerExpense[];
     settlements: LedgerSettlement[];
+    expectBalances: Record<string, number>;
+    expectPlan: Transfer[];
+  }[];
+  covers: {
+    name: string;
+    members: string[];
+    covers: Cover[];
+    bills: { id: string; category: string; total: number; payer: string; between: string[] }[];
+    expectTransfers: Transfer[];
     expectBalances: Record<string, number>;
     expectPlan: Transfer[];
   }[];
@@ -56,6 +67,24 @@ describe('split (shared cases)', () => {
 describe('balances and settle plan (shared cases)', () => {
   it.each(fixtures.groups.map((c) => [c.name, c] as const))('%s', (_name, c) => {
     const b = balances(c.members, c.expenses, c.settlements);
+    expect(b).toEqual(c.expectBalances);
+    expect(settlePlan(b)).toEqual(c.expectPlan);
+  });
+});
+
+describe('covering someone (shared cases)', () => {
+  it.each(fixtures.covers.map((c) => [c.name, c] as const))('%s', (_name, c) => {
+    const bills = c.bills.map((b) => {
+      const parts = b.between.map((member) => ({ member }));
+      const result = split(b.total, 'equal', parts, b.payer);
+      if (!result.ok) {
+        throw new Error(`split failed: ${result.error}`);
+      }
+      return { ...b, payers: [{ member: b.payer, amount: b.total }], shares: result.portions };
+    });
+    const moved = coverTransfers(c.covers, bills);
+    expect(moved).toEqual(c.expectTransfers);
+    const b = balances(c.members, bills, moved);
     expect(b).toEqual(c.expectBalances);
     expect(settlePlan(b)).toEqual(c.expectPlan);
   });

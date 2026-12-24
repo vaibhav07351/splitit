@@ -10,7 +10,7 @@ import { fonts, makeTypography, typeScale } from '@/theme/tokens';
  * button and handles clearing (its date dialog has Clear; on desktop, delete the parts), so
  * the date keeps the full width of a half-width field.
  */
-export function DateField({ label, value, onChange, minimum = null }: DateFieldProps): ReactNode {
+export function DateField({ label, value, onChange }: DateFieldProps): ReactNode {
   const styles = useStyles(makeDateFieldStyles);
   const typography = useStyles(makeTypography);
   const palette = usePalette();
@@ -22,7 +22,6 @@ export function DateField({ label, value, onChange, minimum = null }: DateFieldP
           type="date"
           aria-label={label}
           value={value ?? ''}
-          min={minimum ?? undefined}
           onChange={(event) => onChange(event.target.value || null)}
           style={{
             flex: 1,

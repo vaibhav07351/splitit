@@ -16,15 +16,13 @@ export function DateField({
   label,
   value,
   onChange,
-  minimum = null,
   placeholder = 'Pick a day',
 }: DateFieldProps): ReactNode {
   const styles = useStyles(makeDateFieldStyles);
   const typography = useStyles(makeTypography);
   const palette = usePalette();
   const [iosOpen, setIosOpen] = useState(false);
-  const minimumDate = minimum ? (dayToDate(minimum) ?? undefined) : undefined;
-  const shown = (value ? dayToDate(value) : null) ?? minimumDate ?? new Date();
+  const shown = (value ? dayToDate(value) : null) ?? new Date();
 
   function pick(date: Date | undefined): void {
     if (date) {
@@ -37,7 +35,6 @@ export function DateField({
       DateTimePickerAndroid.open({
         value: shown,
         mode: 'date',
-        minimumDate,
         onChange: (event, date) => {
           if (event.type === 'set') {
             pick(date);
@@ -81,7 +78,6 @@ export function DateField({
           value={shown}
           mode="date"
           display="inline"
-          minimumDate={minimumDate}
           onChange={(_event, date) => {
             pick(date);
             setIosOpen(false);

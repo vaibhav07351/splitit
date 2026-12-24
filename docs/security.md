@@ -36,7 +36,8 @@ ownership on every request; hiding something in the UI is never the protection.
 | Spoofing | Stolen refresh token reused | Rotating refresh tokens stored hashed; 60 s grace; reuse later revokes the session | auth service tests |
 | Tampering | Client sends shares that do not add up, or a member from another group | Server validates: payers sum = total, shares sum = total, members belong to the group, amount 1 paisa to Rs 10,00,000 | expenses service tests |
 | Tampering | Client sets `version`, `created_by`, `server_seq` | Server-owned fields rejected (400) | handler tests |
-| Tampering | Stale edit overwrites someone's change | `version` check, 409 with the server copy (expenses, settlements, trip name and dates) | expenses and groups tests |
+| Tampering | Stale edit overwrites someone's change | `version` check, 409 with the server copy (expenses, settlements, trip name and dates, covers) | expenses and groups tests |
+| Tampering | A cover naming someone outside the trip, or a huge list | Server checks every id is a member of this trip, no one is both payer and covered, and caps parts (10), categories (40) and bills (500); any member may change covers, like any expense | groups tests |
 | Repudiation | "I never added that" | Each expense records `created_by_member` and timestamps | data model |
 | Info disclosure (IDOR) | Read group B by sending its id | Every route checks membership of the group in the path, and that the record belongs to that group; neutral 404 | one IDOR test per route |
 | Info disclosure | Personal expense seen by the group | Personal expenses returned only to their owner | expenses tests |

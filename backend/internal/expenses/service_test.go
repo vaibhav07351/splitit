@@ -3,6 +3,7 @@ package expenses
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"testing"
 	"time"
@@ -161,8 +162,25 @@ func (m *memStore) DeletePersonalOf(_ context.Context, memberIDs []string) error
 	return nil
 }
 
-// trip is a membership fake: two groups, users mapped to member ids.
-type trip struct{}
+func (m *memStore) SharedBillsOf(_ context.Context, groupID string, memberIDs []string) ([]ledger.CoverBill, error) {
+	var out []ledger.CoverBill
+	for _, e := range m.expenses {
+		if e.GroupID != groupID || e.Deleted || e.Kind != KindShared {
+			continue
+		}
+		bill := ledger.CoverBill{ID: e.ID, Category: e.Category}
+		for _, s := range e.Shares {
+			if slices.Contains(memberIDs, s.Member) {
+				bill.Shares = append(bill.Shares, s)
+			}
+		}
+		out = append(out, bill)
+	}
+	return out, nil
+}
+
+// trip is a membership fake: two groups, users mapped to member ids, and who is covered.
+type trip struct{ covers []ledger.Cover }
 
 var memberOf = map[string]map[string]string{ // group -> user -> member
 	"g_nainital": {"u_vaibhav": "vaibhav", "u_vimal": "vimal", "u_ansh": "ansh", "u_singh": "singh"},
@@ -183,6 +201,8 @@ func (trip) MemberIDs(_ context.Context, groupID string) (map[string]bool, error
 	}
 	return out, nil
 }
+
+func (t trip) Covers(context.Context, string) ([]ledger.Cover, error) { return t.covers, nil }
 
 var spent = time.Date(2026, 12, 20, 13, 34, 0, 0, time.UTC)
 
@@ -413,6 +433,38 @@ func TestNainitalBalancesAndSettlePlan(t *testing.T) {
 	b, _ = svc.Balances(ctx, "u_vaibhav", "g_nainital")
 	if len(b.Plan) != 2 {
 		t.Fatalf("plan after paying = %+v", b.Plan)
+	}
+}
+
+// Singh isn't paying: Vimal takes the food, Vaibhav and Ansh halve the rest. Personal expenses
+// stay out of it.
+func TestBalancesCountWhoIsCovered(t *testing.T) {
+	store := newMemStore()
+	svc := NewService(store, trip{covers: []ledger.Cover{{Member: "singh", Payers: []string{"vaibhav", "ansh"},
+		Exceptions: []ledger.CoverRule{{Categories: []string{"food"}, Payers: []string{"vimal"}}}}}})
+	svc.now = func() time.Time { return spent }
+	ctx := context.Background()
+	all := []string{"vaibhav", "vimal", "ansh", "singh"}
+	own := equalSplit("Bracelet", "shopping", 5000, "singh", "singh")
+	own.Kind = KindPersonal
+	for id, in := range map[string]ExpenseInput{
+		"e_hotel0001": equalSplit("Hotel", "stay", 400000, "vaibhav", all...),
+		"e_dinner001": equalSplit("Dinner", "food", 80000, "vimal", all...),
+		"e_bracelet1": own,
+	} {
+		if _, _, err := svc.PutExpense(ctx, "u_singh", "g_nainital", id, in); err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+	}
+	b, err := svc.Balances(ctx, "u_vaibhav", "g_nainital")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int64{"vaibhav": 230000, "vimal": -60000, "ansh": -170000, "singh": 0}
+	for _, mb := range b.Balances {
+		if mb.BalancePaise != want[mb.MemberID] {
+			t.Errorf("%s = %d, want %d", mb.MemberID, mb.BalancePaise, want[mb.MemberID])
+		}
 	}
 }
 

@@ -8,7 +8,6 @@ import {
 import { TripChangedError, useGroupActions } from '@/features/groups/hooks/use-group-actions';
 import { useGroup } from '@/features/groups/hooks/use-groups';
 import type { Group } from '@/features/groups/types/group';
-import { tripDatesProblem } from '@/features/groups/utils/trip-dates';
 import { toUserMessage } from '@/shared/errors/app-error';
 import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -37,8 +36,7 @@ export function EditTripScreen({ groupId }: { groupId: string }): ReactNode {
     }
   }, [detail, form]);
 
-  const problem = form ? tripDatesProblem(form.details.startsOn, form.details.endsOn) : null;
-  const canSave = Boolean(form?.details.name.trim()) && !problem && !saving;
+  const canSave = Boolean(form?.details.name.trim()) && !saving;
 
   async function onSave(): Promise<void> {
     if (!form || !canSave) {
@@ -86,7 +84,6 @@ export function EditTripScreen({ groupId }: { groupId: string }): ReactNode {
           <TripDetailsFields
             value={form.details}
             onChange={(details) => setForm({ ...form, details })}
-            problem={problem}
           />
         ) : null}
       </LoadGate>

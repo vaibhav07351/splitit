@@ -4,6 +4,7 @@ import {
   fetchGroup,
   fetchGroups,
   fetchInvitePreview,
+  patchCovers,
   patchGroup,
   postGroup,
   postInvite,
@@ -14,6 +15,7 @@ import {
 } from '@/features/groups/repositories/groups.repository';
 import {
   groupConflictSchema,
+  type CoversInput,
   type Group,
   type GroupDetail,
   type Invite,
@@ -27,6 +29,7 @@ import { ApiError, NetworkError } from '@/shared/api/client';
 import { AppError } from '@/shared/errors/app-error';
 import { logger } from '@/shared/logging/logger';
 import { notifyStoreChanged, subscribeStore } from '@/shared/storage/store-events';
+import { forEachLimited } from '@/shared/utils/parallel';
 import { webAppOrigin } from '@/shared/utils/platform';
 
 /** Max length of a trip name and a member name (same limits as the server). */
@@ -75,6 +78,38 @@ export async function refreshGroup(uid: string, groupId: string): Promise<'ok' |
       return 'gone';
     }
     throw error;
+  }
+}
+
+/** Saved trips with their members, keyed by trip id; ones never loaded here are left out. */
+export async function cachedGroupDetails(
+  uid: string,
+  groupIds: readonly string[],
+): Promise<Record<string, GroupDetail>> {
+  const details = await Promise.all(groupIds.map((id) => readCachedGroup(uid, id)));
+  return Object.fromEntries(details.flatMap((d) => (d ? [[d.group.id, d]] : [])));
+}
+
+/** Trips fetched at once when a phone has the list but not yet who is in each trip. */
+const FETCH_PARALLEL = 4;
+
+/** Loads the members of trips this phone has never opened. One that fails is tried next time. */
+export async function saveMissingGroups(uid: string, groupIds: readonly string[]): Promise<void> {
+  const saved = await cachedGroupDetails(uid, groupIds);
+  const missing = groupIds.filter((id) => !saved[id]);
+  let added = false;
+  await forEachLimited(missing, FETCH_PARALLEL, async (id) => {
+    try {
+      await cacheGroup(uid, await fetchGroup(id));
+      added = true;
+    } catch (error) {
+      if (!(error instanceof NetworkError)) {
+        logger.warn('groups', "Loading a trip's members failed", { error: String(error) });
+      }
+    }
+  });
+  if (added) {
+    notifyStoreChanged();
   }
 }
 
@@ -130,14 +165,19 @@ export class TripChangedError extends AppError {
  * Saves a trip's name and dates (needs a connection, like starting a trip) and updates the
  * local copies. A stale version throws TripChangedError with the current trip.
  */
-export async function updateGroup(
-  uid: string,
-  groupId: string,
-  input: TripDetailsInput,
-): Promise<Group> {
+export function updateGroup(uid: string, groupId: string, input: TripDetailsInput): Promise<Group> {
+  return saveTrip(uid, () => patchGroup(groupId, input));
+}
+
+/** Saves who pays for whom in a trip, with the same rules as `updateGroup`. */
+export function updateCovers(uid: string, groupId: string, input: CoversInput): Promise<Group> {
+  return saveTrip(uid, () => patchCovers(groupId, input));
+}
+
+async function saveTrip(uid: string, send: () => Promise<Group>): Promise<Group> {
   let updated: Group;
   try {
-    updated = await patchGroup(groupId, input);
+    updated = await send();
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
       const parsed = groupConflictSchema.safeParse(error.body);

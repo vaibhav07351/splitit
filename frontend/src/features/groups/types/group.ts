@@ -1,11 +1,27 @@
 import { z } from 'zod';
 
+import type { Cover } from '@/shared/money/ledger';
+
+const coverRuleSchema = z.object({
+  categories: z.array(z.string()),
+  expenseIds: z.array(z.string()),
+  payers: z.array(z.string()),
+});
+
+const coverSchema = z.object({
+  member: z.string().min(1),
+  payers: z.array(z.string()),
+  exceptions: z.array(coverRuleSchema),
+});
+
 export const groupSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
   startsOn: z.string().nullable(),
   endsOn: z.string().nullable(),
   currency: z.string(),
+  /** Who pays for members who aren't paying. The default keeps an older saved copy readable. */
+  covers: z.array(coverSchema).default([]),
   version: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -73,6 +89,12 @@ export interface TripDetailsInput {
   startsOn: string | null;
   endsOn: string | null;
   version: number;
+}
+
+/** The trip's whole list of covers; `version` is the one the screen was loaded from. */
+export interface CoversInput {
+  readonly covers: readonly Cover[];
+  readonly version: number;
 }
 
 /** The 409 answer to a stale trip edit: the trip as it is now. */

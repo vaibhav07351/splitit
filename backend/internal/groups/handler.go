@@ -31,6 +31,7 @@ func (h *Handler) ProtectedRoutes(r chi.Router) {
 	r.Post("/groups", h.create)
 	r.Get("/groups/{groupID}", h.get)
 	r.Patch("/groups/{groupID}", h.update)
+	r.Patch("/groups/{groupID}/covers", h.setCovers)
 	r.Post("/groups/{groupID}/members", h.addMember)
 	r.Post("/groups/{groupID}/invites", h.createInvite)
 }
@@ -102,6 +103,20 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	group, err := h.svc.Update(r.Context(), userID, chi.URLParam(r, "groupID"), in)
+	respond(w, r, http.StatusOK, group, err)
+}
+
+func (h *Handler) setCovers(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.caller(w, r)
+	if !ok {
+		return
+	}
+	var in CoversInput
+	if err := httpx.DecodeJSON(w, r, &in); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	group, err := h.svc.SetCovers(r.Context(), userID, chi.URLParam(r, "groupID"), in)
 	respond(w, r, http.StatusOK, group, err)
 }
 

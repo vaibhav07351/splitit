@@ -8,6 +8,7 @@ import {
   invitePreviewSchema,
   listedGroupSchema,
   memberSchema,
+  type CoversInput,
   type Group,
   type GroupDetail,
   type Invite,
@@ -80,6 +81,15 @@ export async function postJoin(token: string, claimMemberId: string): Promise<Gr
 export async function patchGroup(groupId: string, input: TripDetailsInput): Promise<Group> {
   return groupSchema.parse(
     await apiRequest<unknown>(`/v1/groups/${enc(groupId)}`, { method: 'PATCH', body: input }),
+  );
+}
+
+export async function patchCovers(groupId: string, input: CoversInput): Promise<Group> {
+  return groupSchema.parse(
+    await apiRequest<unknown>(`/v1/groups/${enc(groupId)}/covers`, {
+      method: 'PATCH',
+      body: input,
+    }),
   );
 }
 

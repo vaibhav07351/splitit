@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { CoverSummary } from '@/features/cover/components/CoverSummary';
 import type { SettleUp } from '@/features/report/utils/trip-report';
 import { formatRupees } from '@/shared/money/money';
-import type { Transfer } from '@/shared/money/ledger';
+import type { Cover, Transfer } from '@/shared/money/ledger';
 import { Button } from '@/shared/ui/Button';
 import { Card } from '@/shared/ui/Card';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -13,13 +14,22 @@ import { fonts, makeTypography, spacing, typeScale, type Palette } from '@/theme
 
 interface SettleViewProps {
   settle: SettleUp;
+  covers: readonly Cover[];
   me: string;
   names: Readonly<Record<string, string>>;
   onMarkPaid: (transfer: Transfer) => void;
+  onCover: () => void;
 }
 
 /** The fewest payments that clear the trip, and where each person stands. */
-export function SettleView({ settle, me, names, onMarkPaid }: SettleViewProps): ReactNode {
+export function SettleView({
+  settle,
+  covers,
+  me,
+  names,
+  onMarkPaid,
+  onCover,
+}: SettleViewProps): ReactNode {
   const styles = useStyles(makeStyles);
   const typography = useStyles(makeTypography);
   const name = (id: string) => names[id] ?? 'Former member';
@@ -28,11 +38,14 @@ export function SettleView({ settle, me, names, onMarkPaid }: SettleViewProps): 
 
   if (settle.plan.length === 0) {
     return (
-      <EmptyState
-        icon="checkmark-done-outline"
-        title="Everyone is settled"
-        message="Nobody owes anybody on this trip right now."
-      />
+      <View style={styles.root}>
+        <EmptyState
+          icon="checkmark-done-outline"
+          title="Everyone is settled"
+          message="Nobody owes anybody on this trip right now."
+        />
+        <CoverSummary covers={covers} names={names} onPress={onCover} />
+      </View>
     );
   }
 
@@ -96,6 +109,7 @@ export function SettleView({ settle, me, names, onMarkPaid }: SettleViewProps): 
             </Text>
           </View>
         ))}
+      <CoverSummary covers={covers} names={names} onPress={onCover} />
     </View>
   );
 }

@@ -21,8 +21,8 @@ system design (architecture.md) -> feature LLD (section 7) -> code + tests -> do
 | Single responsibility | One file, one job. Split when it starts doing two. | `store-listing.service.ts` only opens the store page; `external-link.ts` only opens URLs. |
 | Dependency rule | UI -> hooks -> services -> repositories/adapters -> SDK. Rules never import infrastructure. | Go `expenses` service depends on a `Store` interface; `pgrepo.go` implements it. |
 | Dependency injection | Pass collaborators in; create real ones only in the composition root. | `useStoreReload(subscribe, reload)`; Go wiring in `internal/app/router.go`. |
-| Functional core, imperative shell | Decisions are pure functions; I/O at the edges. | Split maths, balances, settle plan, quick-add parser, version compare: pure + unit-tested. |
-| Illegal states unrepresentable | Discriminated unions, not loose flags. | `UpdateNotice`, `CheckOutcome`, `ParseResult = { ok: true, draft } | { ok: false, issues }`. |
+| Functional core, imperative shell | Decisions are pure functions; I/O at the edges. | Split maths, balances, settle plan, category guess, version compare: pure + unit-tested. |
+| Illegal states unrepresentable | Discriminated unions, not loose flags. | `UpdateNotice`, `CheckOutcome`, `FormResult = { ok: true, input } | { ok: false, problem }`. |
 | Validate at every boundary | Parse untrusted input once at the edge. | App: zod on every API response. Go: `httpx.DecodeJSON` (size limit, unknown fields rejected). |
 | Typed errors | Throw or return typed errors; map to user text only at the UI/HTTP edge. | `ApiError` / `NetworkError` / `AppError`; Go `httpx.APIError{code,message}`. |
 | No hidden globals | Singletons only in the composition root. | Providers in `app/_layout.tsx`; Go wiring in `internal/app`. |

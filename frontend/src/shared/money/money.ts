@@ -44,6 +44,16 @@ export function formatRupees(paise: number, options: { sign?: 'auto' | 'always' 
   return options.sign === 'always' && abs > 0 ? `+${body}` : body;
 }
 
+/** Rounded to whole rupees, for dense tables and tiles where the exact figure is a tap away. */
+export function formatRupeesRounded(paise: number): string {
+  return formatRupees(Math.round(paise / 100) * 100);
+}
+
+/** An amount without the rupee sign, for table cells under a "Rs" heading. */
+export function formatPlain(paise: number): string {
+  return formatRupees(paise).replace(RUPEE, '');
+}
+
 /**
  * Reads what a person typed as rupees ("1300", "1,300", "1300.5", "Rs 45.75", with or without
  * the rupee sign) into paise.

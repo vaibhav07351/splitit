@@ -4,18 +4,21 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as repo from '@/features/groups/repositories/groups.repository';
 import {
   cachedGroup,
+  cachedGroupDetails,
   cachedGroups,
+  saveMissingGroups,
   TripChangedError,
+  updateCovers,
   updateGroup,
 } from '@/features/groups/services/groups.service';
 import type { Group, GroupDetail, ListedGroup } from '@/features/groups/types/group';
-import { ApiError } from '@/shared/api/client';
+import { ApiError, NetworkError } from '@/shared/api/client';
 
 jest.mock('@/features/groups/repositories/groups.repository', () => {
   const actual = jest.requireActual<
     typeof import('@/features/groups/repositories/groups.repository')
   >('@/features/groups/repositories/groups.repository');
-  return { ...actual, patchGroup: jest.fn() };
+  return { ...actual, fetchGroup: jest.fn(), patchGroup: jest.fn(), patchCovers: jest.fn() };
 });
 
 const api = repo as jest.Mocked<typeof repo>;
@@ -27,6 +30,7 @@ const nainital: Group = {
   startsOn: null,
   endsOn: null,
   currency: 'INR',
+  covers: [],
   version: 1,
   createdAt: '2026-12-22T11:31:00.000Z',
   updatedAt: '2026-12-22T11:31:00.000Z',
@@ -39,6 +43,21 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   await repo.cacheGroups(UID, [listed]);
   await repo.cacheGroup(UID, detail);
+});
+
+describe('saveMissingGroups', () => {
+  it('loads only trips never opened here, and one failing does not stop the rest', async () => {
+    const shimla = { ...detail, group: { ...nainital, id: 'g_shimla' } };
+    api.fetchGroup.mockImplementation((id) =>
+      id === 'g_shimla' ? Promise.resolve(shimla) : Promise.reject(new NetworkError('offline')),
+    );
+
+    await saveMissingGroups(UID, [nainital.id, 'g_goa', 'g_shimla']);
+
+    expect(api.fetchGroup.mock.calls.map(([id]) => id)).toEqual(['g_goa', 'g_shimla']);
+    const saved = await cachedGroupDetails(UID, [nainital.id, 'g_goa', 'g_shimla']);
+    expect(Object.keys(saved)).toEqual([nainital.id, 'g_shimla']);
+  });
 });
 
 describe('updateGroup', () => {
@@ -77,5 +96,27 @@ describe('updateGroup', () => {
     await expect(attempt).rejects.toBeInstanceOf(TripChangedError);
     await expect(attempt).rejects.toMatchObject({ current: theirs });
     expect((await cachedGroup(UID, nainital.id))?.group.name).toBe('Nainital with Vimal');
+  });
+});
+
+describe('updateCovers', () => {
+  const covers = [{ member: 'm_chhoti', payers: ['m_vaibhav', 'm_nitin'], exceptions: [] }];
+
+  it('saves who pays for whom into the trip and the list home reads', async () => {
+    api.patchCovers.mockResolvedValue({ ...nainital, covers, version: 2 });
+    await updateCovers(UID, nainital.id, { covers, version: 1 });
+    expect((await cachedGroup(UID, nainital.id))?.group.covers).toEqual(covers);
+    expect((await cachedGroups(UID))?.[0]?.covers).toEqual(covers);
+  });
+
+  it('shows the current trip when a friend saved first', async () => {
+    api.patchCovers.mockRejectedValue(
+      new ApiError(409, 'version_conflict', 'Someone else changed this trip.', {
+        group: { ...nainital, covers, version: 2 },
+      }),
+    );
+    await expect(updateCovers(UID, nainital.id, { covers: [], version: 1 })).rejects.toMatchObject({
+      current: { covers, version: 2 },
+    });
   });
 });

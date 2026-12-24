@@ -91,6 +91,8 @@ function AppShell({ fontsLoaded }: { fontsLoaded: boolean }): ReactNode {
               <Stack.Screen name="trip/new" options={{ title: 'New trip' }} />
               <Stack.Screen name="trip/[id]" options={{ title: 'Trip' }} />
               <Stack.Screen name="trip/edit/[id]" options={{ title: 'Edit trip' }} />
+              <Stack.Screen name="trip/cover/[id]" options={{ title: 'Cover someone' }} />
+              <Stack.Screen name="trip/table/[id]" options={{ title: 'Full table' }} />
               <Stack.Screen name="expense/new" options={{ title: 'Add expense' }} />
               <Stack.Screen name="expense/[id]" options={{ title: 'Edit expense' }} />
               <Stack.Screen name="join/[token]" options={{ title: 'Join a trip' }} />

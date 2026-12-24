@@ -14,6 +14,7 @@ import (
 	"github.com/vaibhav/splitit-server/internal/auth"
 	"github.com/vaibhav/splitit-server/internal/expenses"
 	"github.com/vaibhav/splitit-server/internal/groups"
+	"github.com/vaibhav/splitit-server/internal/ledger"
 	"github.com/vaibhav/splitit-server/internal/platform/config"
 	"github.com/vaibhav/splitit-server/internal/platform/httpx"
 )
@@ -104,6 +105,10 @@ func (m membership) RequireMember(ctx context.Context, userID, groupID string) (
 
 func (m membership) MemberIDs(ctx context.Context, groupID string) (map[string]bool, error) {
 	return m.groups.MemberIDs(ctx, groupID)
+}
+
+func (m membership) Covers(ctx context.Context, groupID string) ([]ledger.Cover, error) {
+	return m.groups.Covers(ctx, groupID)
 }
 
 func userIDFrom(ctx context.Context) (string, bool) {
