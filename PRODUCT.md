@@ -37,8 +37,8 @@ and treats "what did this trip cost me" as the main screen, not an afterthought.
 - A friend who isn't paying can be covered: others take their share, whole or by category.
 - Money moves outside the app, in the person's own UPI app; SplitIt records that it happened.
 - Friends join through invite links and can claim a placeholder name already used on expenses.
-- Home is a memory list first: trips by year with dates and counts; amounts are shown only when
-  the person switches them on.
+- Home is a memory list first: a timeline of trips by year, each unfolding to who came, the
+  biggest spend and who owes whom; amounts are shown only when the person switches them on.
 
 ## Capabilities and Constraints
 

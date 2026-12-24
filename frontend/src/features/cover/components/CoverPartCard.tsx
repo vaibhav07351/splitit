@@ -6,6 +6,7 @@ import { PeopleTiles } from '@/features/expenses/components/PeopleTiles';
 import type { CoverPart } from '@/shared/money/ledger';
 import { formatRupees } from '@/shared/money/money';
 import { Card } from '@/shared/ui/Card';
+import { plural } from '@/shared/utils/text';
 import { usePalette, useStyles } from '@/theme/ThemeProvider';
 import { fonts, spacing, typeScale, type Palette } from '@/theme/tokens';
 

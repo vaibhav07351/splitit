@@ -31,6 +31,7 @@ import { logger } from '@/shared/logging/logger';
 import { split, SPLIT_ERROR_TEXT } from '@/shared/money/ledger';
 import { notifyStoreChanged, subscribeStore } from '@/shared/storage/store-events';
 import { createId } from '@/shared/utils/id';
+import { forEachLimited } from '@/shared/utils/parallel';
 import { serializeWrite } from '@/shared/utils/serialize-write';
 
 /** Pages of changes pulled at most in one sync (500 each). */
@@ -182,16 +183,22 @@ export async function pendingCount(uid: string): Promise<{ waiting: number; park
   };
 }
 
-/** Saved live expenses of several trips, keyed by trip id (local copy, works offline). */
-export async function loadTripsExpenses(
+/** A trip's saved live rows. */
+export type SavedTrip = Pick<TripView, 'expenses' | 'settlements'>;
+
+/** Saved live rows of several trips, keyed by trip id (local copy, works offline). */
+export async function loadTrips(
   uid: string,
   groupIds: readonly string[],
-): Promise<Record<string, readonly Expense[]>> {
+): Promise<Record<string, SavedTrip>> {
   const trips = await Promise.all(groupIds.map((id) => readTrip(uid, id)));
   return Object.fromEntries(
     groupIds.map((id, i) => [
       id,
-      Object.values(trips[i]?.expenses ?? {}).filter((e) => !e.deleted),
+      {
+        expenses: Object.values(trips[i]?.expenses ?? {}).filter((e) => !e.deleted),
+        settlements: Object.values(trips[i]?.settlements ?? {}).filter((s) => !s.deleted),
+      },
     ]),
   );
 }
@@ -210,16 +217,7 @@ export async function catchUpTrips(
 ): Promise<void> {
   const cursors = await Promise.all(trips.map((t) => readTrip(uid, t.id)));
   const behind = trips.filter((t, i) => t.lastSeq > (cursors[i]?.cursor ?? 0)).map((t) => t.id);
-  let next = 0;
-  async function worker(): Promise<void> {
-    while (next < behind.length) {
-      const groupId = behind[next++];
-      if (groupId) {
-        await pull(uid, groupId);
-      }
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(CATCH_UP_PARALLEL, behind.length) }, worker));
+  await forEachLimited(behind, CATCH_UP_PARALLEL, (groupId) => pull(uid, groupId));
 }
 
 // Sync engine: send the outbox in order, then pull each group's changes.

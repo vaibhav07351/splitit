@@ -5,7 +5,7 @@ import * as repo from '@/features/expenses/repositories/expenses.repository';
 import {
   catchUpTrips,
   loadTrip,
-  loadTripsExpenses,
+  loadTrips,
   pendingCount,
   removeExpense,
   retryParked,
@@ -209,8 +209,8 @@ describe('catching up from the trips list', () => {
     await catchUpTrips(UID, [{ id: GROUP, lastSeq: 7 }]);
     expect(api.fetchChanges).toHaveBeenCalledTimes(1);
 
-    const byTrip = await loadTripsExpenses(UID, [GROUP, 'g_goa']);
-    expect(byTrip[GROUP]?.map((e) => e.id)).toEqual(['e_video']);
-    expect(byTrip['g_goa']).toEqual([]);
+    const byTrip = await loadTrips(UID, [GROUP, 'g_goa']);
+    expect(byTrip[GROUP]?.expenses.map((e) => e.id)).toEqual(['e_video']);
+    expect(byTrip['g_goa']).toEqual({ expenses: [], settlements: [] });
   });
 });

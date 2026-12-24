@@ -7,6 +7,7 @@
  * - card / cardRaised / cardHighlight: panels, pressed or raised panels, primary-tinted panel
  * - text / textMuted / textFaint: body copy, secondary copy, hints and placeholders
  * - primary / primarySoft / onPrimary: main action colour, its tint background, text on it
+ * - primaryLine: a thin decorative line in the primary colour (the home timeline)
  * - owe / oweSoft: "you owe" amounts and their tint (never shown by colour alone: always a label)
  * - owed / owedSoft: "you get back" amounts and their tint
  * - chart: categorical series colours for spending charts, in order
@@ -28,6 +29,7 @@ export interface Palette {
   textFaint: string;
   primary: string;
   primarySoft: string;
+  primaryLine: string;
   onPrimary: string;
   owe: string;
   oweSoft: string;
@@ -62,6 +64,7 @@ const light: Palette = {
   // Deep teal: white text on it and teal text on the page both reach 4.5:1 (WCAG AA).
   primary: '#0F766E',
   primarySoft: '#E6F2F0',
+  primaryLine: '#BFD9D5',
   onPrimary: '#FFFFFF',
   owe: '#8A4B14',
   oweSoft: '#FDF1E7',
@@ -94,6 +97,7 @@ const dark: Palette = {
   textFaint: '#8A9593',
   primary: '#2DD4BF',
   primarySoft: 'rgba(45, 212, 191, 0.14)',
+  primaryLine: 'rgba(45, 212, 191, 0.30)',
   onPrimary: '#04201C',
   owe: '#F5A65B',
   oweSoft: 'rgba(245, 166, 91, 0.14)',

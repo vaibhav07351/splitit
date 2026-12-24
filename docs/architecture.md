@@ -65,7 +65,8 @@ Singh). Vaibhav pays Rs 1,300 for the paragliding video and photos, shared with 
   with the server copy; the app shows both and the person picks.
 - Reads: the app pulls changes per group with a cursor (`?since=<server_seq>`), paginated.
   The trips list carries each trip's `lastSeq` (the last change that person's feed shows),
-  so home pulls only the trips whose saved cursor is behind it.
+  so home pulls only the trips whose saved cursor is behind it. Members are fetched once for
+  trips this phone has never opened (4 at a time), then again when a trip is unfolded or opened.
 - Money moves outside the app, in the person's own UPI app. v1 records a payment only when
   the payer or receiver taps "I've paid this" / "I've received this". A "Pay" button that
   opens a `upi://pay` link needs each member's UPI id, which is not collected yet (next step).
@@ -130,7 +131,7 @@ backend/
 | `report` (app) | "What the trip cost you" (or a friend: the same report from their side, without what they keep private), group total, per person, insights, the full table; the trip screen | `useTripReport(uid, groupId)`, `usePersonReport(data, member)`, `tripReport()`, `costOfEach()`, `settleUp()`, `tripInsights()`, `tableRows()` |
 | `cover` (app) | Set up who pays for a friend who isn't paying | `CoverScreen`, `CoverSummary` |
 | `settle` (app) | Settle plan view, record a payment | `SettleView` |
-| `home` (app) | Trips by year with dates and counts; amounts behind a saved show/hide switch | `useTripsOverview(uid)`, `tripsByYear()` |
+| `home` (app) | A timeline of trips by year; a trip unfolds to its people, biggest spend and balance; amounts behind a saved show/hide switch | `useTripsOverview(uid)`, `tripsByYear()`, `TripTimeline` |
 
 The split and balance maths exist once per side (Go `internal/ledger`, app
 `shared/money/ledger.ts`) and both run one set of test cases (`fixtures/ledger-cases.json`),
