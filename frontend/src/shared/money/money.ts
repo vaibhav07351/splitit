@@ -1,5 +1,5 @@
 /**
- * Money in SplitIt is always an integer number of paise (Rs 1,230.33 = 123033). This module is
+ * Money in SplitOuting is always an integer number of paise (Rs 1,230.33 = 123033). This module is
  * the one place that turns paise into text and typed text into paise, so the app never adds
  * floats or rounds two different ways.
  */

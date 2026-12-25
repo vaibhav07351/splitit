@@ -20,7 +20,7 @@ import { makeTypography, spacing } from '@/theme/tokens';
 /** The app's start: sign-in when signed out, else the person's trips. */
 export function HomeScreen(): ReactNode {
   return (
-    <SessionGate loadingLabel="Opening SplitIt">{(uid) => <TripsList uid={uid} />}</SessionGate>
+    <SessionGate loadingLabel="Opening SplitOuting">{(uid) => <TripsList uid={uid} />}</SessionGate>
   );
 }
 

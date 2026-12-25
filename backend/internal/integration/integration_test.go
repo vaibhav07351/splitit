@@ -16,12 +16,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/vaibhav/splitit-server/internal/auth"
-	"github.com/vaibhav/splitit-server/internal/expenses"
-	"github.com/vaibhav/splitit-server/internal/groups"
-	"github.com/vaibhav/splitit-server/internal/ledger"
-	"github.com/vaibhav/splitit-server/internal/platform/db"
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/auth"
+	"github.com/vaibhav/splitouting-server/internal/expenses"
+	"github.com/vaibhav/splitouting-server/internal/groups"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/platform/db"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 func openDB(t *testing.T) *pgxpool.Pool {

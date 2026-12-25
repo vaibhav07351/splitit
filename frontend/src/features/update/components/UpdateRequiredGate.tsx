@@ -26,8 +26,8 @@ export function UpdateRequiredGate({ children }: { children: ReactNode }): React
       <BrandMark size={40} />
       <Text style={typography.title}>Update required</Text>
       <Text style={[typography.subtitle, styles.body]}>
-        This version of SplitIt is too old to sync. Update from the Play Store to keep your group
-        expenses in step.
+        This version of SplitOuting is too old to sync. Update from the Play Store to keep your
+        group expenses in step.
       </Text>
       <Button
         label="Open Play Store"

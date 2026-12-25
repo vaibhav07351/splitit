@@ -1,4 +1,4 @@
-module github.com/vaibhav/splitit-server
+module github.com/vaibhav/splitouting-server
 
 go 1.27.0
 

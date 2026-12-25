@@ -6,7 +6,7 @@ import { logger } from '@/shared/logging/logger';
  * Small per-device preferences (theme, dismissed tips). Kept apart from the synced
  * app store: these never leave the device and never block on cloud sync.
  */
-const PREFIX = 'splitit.pref.';
+const PREFIX = 'splitouting.pref.';
 
 /** Invite opened before sign-in; belongs to whoever is signing in, so cleared on sign-out. */
 export const PENDING_INVITE_KEY = 'pendingInvite';

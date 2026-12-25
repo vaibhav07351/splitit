@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 type memUsers struct{ byID map[string]User }

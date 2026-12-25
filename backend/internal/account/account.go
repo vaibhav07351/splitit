@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 // Groups is what account deletion needs from the groups module.

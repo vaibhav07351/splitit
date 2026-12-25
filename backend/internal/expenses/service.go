@@ -12,8 +12,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 const (

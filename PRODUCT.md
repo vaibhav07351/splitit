@@ -26,7 +26,7 @@ argues about who owes what, and people can answer "what did Nainital cost me?" i
 
 Built against the gaps in UPI group-split features: incoming requests show only your share,
 not the bill; expenses you were not part of are hidden; there is no per-person view of real
-spend. SplitIt shows every expense's full amount and your share (zero when you were not in it),
+spend. SplitOuting shows every expense's full amount and your share (zero when you were not in it),
 and treats "what did this trip cost me" as the main screen, not an afterthought.
 
 ## Operating Context
@@ -35,7 +35,7 @@ and treats "what did this trip cost me" as the main screen, not an afterthought.
 - Adding an expense is one page: category tiles (most used first, guessed from the name),
   amount, who paid, who shares it, with each person's part shown big.
 - A friend who isn't paying can be covered: others take their share, whole or by category.
-- Money moves outside the app, in the person's own UPI app; SplitIt records that it happened.
+- Money moves outside the app, in the person's own UPI app; SplitOuting records that it happened.
 - Friends join through invite links and can claim a placeholder name already used on expenses.
 - Whoever started a trip runs it: they can remove people or delete it. Anyone can leave.
 - Home is a memory list first: a timeline of trips by year, each unfolding to who came, the
@@ -53,7 +53,7 @@ and treats "what did this trip cost me" as the main screen, not an afterthought.
 
 ## Brand Commitments
 
-- Name: SplitIt, wordmark with "It" in the brand teal.
+- Name: SplitOuting, wordmark with "Outing" in the brand teal.
 - Light theme by default, with a saved Light / Dark / System switch.
 - Plain, friendly copy in the person's own words ("What the trip really cost you", "You get back
   Rs 650"); meaning never carried by colour alone.

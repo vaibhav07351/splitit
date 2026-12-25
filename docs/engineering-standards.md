@@ -1,4 +1,4 @@
-# Engineering standards: how to design and write SplitIt code
+# Engineering standards: how to design and write SplitOuting code
 
 `architecture.md` says WHAT the system is; this file says HOW to design and code any change so
 it fits. Lint rules and an architecture test enforce the boundaries (section 8), so a

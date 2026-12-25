@@ -23,7 +23,7 @@ function noticeText(notice: NonNullable<UpdateNotice>): { icon: IconName; text: 
     case 'patch-ready':
       return { icon: 'sparkles-outline', text: 'Update ready. Restart to apply.' };
     case 'store-available':
-      return { icon: 'download-outline', text: `SplitIt ${notice.latest} is available.` };
+      return { icon: 'download-outline', text: `SplitOuting ${notice.latest} is available.` };
   }
 }
 

@@ -10,7 +10,7 @@ import (
 
 	"github.com/getsentry/sentry-go"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 // Init starts Sentry when dsn is set and routes every unexpected 500 and panic to it. The

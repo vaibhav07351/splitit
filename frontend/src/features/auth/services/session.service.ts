@@ -76,10 +76,10 @@ export async function restoreSession(): Promise<SessionState> {
   }
 }
 
-/** Exchanges a Google ID token for a SplitIt session. */
+/** Exchanges a Google ID token for a SplitOuting session. */
 export async function signIn(idToken: string): Promise<SessionUser> {
   if (!isCloudEnabled()) {
-    throw new AppError('AUTH_UNAVAILABLE', "This build isn't connected to a SplitIt server.");
+    throw new AppError('AUTH_UNAVAILABLE', "This build isn't connected to a SplitOuting server.");
   }
   const user = await signInWithGoogle(idToken);
   await writePreference(PROFILE_KEY, JSON.stringify(user));

@@ -5,13 +5,13 @@ function env(key: string): string {
   return (process.env[key] ?? extra?.[key] ?? '').trim();
 }
 
-/** Base URL of the SplitIt API, without a trailing slash ('' when not configured). */
+/** Base URL of the SplitOuting API, without a trailing slash ('' when not configured). */
 export function getApiBaseUrl(): string {
   return env('EXPO_PUBLIC_API_URL').replace(/\/+$/, '');
 }
 
 /**
- * True when the app talks to the SplitIt API. False keeps every user local-only, either on
+ * True when the app talks to the SplitOuting API. False keeps every user local-only, either on
  * purpose (EXPO_PUBLIC_USE_LOCAL_DATA=true) or because no API address is configured.
  */
 export function isCloudEnabled(): boolean {
@@ -41,4 +41,4 @@ export function getPublicWebOrigin(): string {
 }
 
 /** Android application id, used for the Play Store listing link. */
-export const ANDROID_PACKAGE = 'com.vaibhav07351.splitit';
+export const ANDROID_PACKAGE = 'com.vaibhav07351.splitouting';

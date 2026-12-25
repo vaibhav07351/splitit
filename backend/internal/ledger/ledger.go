@@ -1,4 +1,4 @@
-// Package ledger holds SplitIt's money rules as pure functions: splitting an amount between
+// Package ledger holds SplitOuting's money rules as pure functions: splitting an amount between
 // members, checking an expense adds up, working out balances and the settle-up plan.
 // All amounts are integer paise. Nothing here does I/O, so every rule is unit-tested, and the
 // app runs the same cases from fixtures/ledger-cases.json so phone and server always agree.

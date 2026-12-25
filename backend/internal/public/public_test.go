@@ -25,8 +25,8 @@ func TestPagesRenderWithSafeHeaders(t *testing.T) {
 	token := strings.Repeat("aB3_-", 8) + "xyz"
 	for path, want := range map[string]string{
 		"/privacy":        "What we collect",
-		"/delete-account": "Delete your SplitIt account",
-		"/join/" + token:  `href="splitit://join/` + token + `"`,
+		"/delete-account": "Delete your SplitOuting account",
+		"/join/" + token:  `href="splitouting://join/` + token + `"`,
 	} {
 		rec := get(t, full, path)
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) ||

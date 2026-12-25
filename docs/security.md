@@ -1,4 +1,4 @@
-# SplitIt security
+# SplitOuting security
 
 Goal: an external pen test (VAPT) finds nothing serious. Checklists used: OWASP ASVS 5.0
 level 2 (API), OWASP MASVS v2 (mobile), OWASP API Security Top 10 2023. Users are in India:
@@ -15,7 +15,7 @@ DPDP Act 2023 applies.
 | Profile: name, email, photo, UPI id | Personal data |
 | JWT signing key, DB password, Google client ids | Server secrets |
 
-SplitIt never holds money or payment credentials. "Pay" only opens the person's own UPI app.
+SplitOuting never holds money or payment credentials. "Pay" only opens the person's own UPI app.
 
 ## 2. Trust boundaries
 
@@ -72,7 +72,7 @@ GitHub Actions are pinned to commit SHAs. The Go toolchain is pinned in `go.mod`
 |---|---|---|---|
 | `xcode` / `simple-plist` / `plist`, `@expo/config-plugins`, `@expo/config`, `@expo/cli`, `minimatch` (high) | Build tooling only (generating native projects); not in the app bundle | Needs a malicious plist or glob from our own repo | Expo SDK 58 upgrade |
 | `decode-uri-component` via `query-string` via `expo-router` (high, DoS on malformed percent-encoding) | In the app, parsing deep links | A crafted link could freeze the person's own app; no data exposure | `expo-router` 58.1.1 (Expo SDK 58) |
-| `css-what` via `react-native-svg` (moderate) | In the app, only when parsing SVG CSS, which SplitIt does not do | None in our use | `react-native-svg` upgrade |
+| `css-what` via `react-native-svg` (moderate) | In the app, only when parsing SVG CSS, which SplitOuting does not do | None in our use | `react-native-svg` upgrade |
 | EAS Update patches are not code-signed | Patch delivery | Someone who takes over the Expo account could push JavaScript to phones. Signing needs a paid Expo plan. Patches still travel over HTTPS from Expo only | Two-factor sign-in on the Expo account now; signing if the plan is upgraded |
 | No backups | Server | Losing the server's disk loses every trip | Owner's choice for the first release |
 

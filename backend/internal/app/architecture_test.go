@@ -14,7 +14,7 @@ import (
 //   - internal/platform/* imports no domain module and not internal/app;
 //   - domain modules import neither internal/app nor cmd;
 //   - cmd/* imports only internal/app and internal/platform/* from this repo.
-const modulePath = "github.com/vaibhav/splitit-server"
+const modulePath = "github.com/vaibhav/splitouting-server"
 
 // layerOf names the layer of a repo-relative directory like "internal/groups".
 func layerOf(dir string) string {

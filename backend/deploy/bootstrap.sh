@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of a fresh Ubuntu 24.04 server (Oracle Always Free) for SplitIt.
+# One-time setup of a fresh Ubuntu 24.04 server (Oracle Always Free) for SplitOuting.
 # Run as the default "ubuntu" user from the folder that holds the backend code:
 #   bash deploy/bootstrap.sh <public-hostname> <google-web-client-id> [google-android-client-ids]
 # Safe to run again: every step checks before it changes anything.
@@ -41,7 +41,7 @@ ENV_FILE="$HERE/.env"
 if [ ! -f "$ENV_FILE" ]; then
   umask 077
   cat > "$ENV_FILE" <<EOF
-SPLITIT_DOMAIN=$DOMAIN
+SPLITOUTING_DOMAIN=$DOMAIN
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 JWT_SIGNING_KEY=$(openssl rand -base64 48 | tr -d '\n')
 GOOGLE_WEB_CLIENT_ID=$WEB_CLIENT

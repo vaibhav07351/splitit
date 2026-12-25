@@ -187,7 +187,7 @@ export function AppUpdatesProvider({ children }: { children: ReactNode }): React
     try {
       lastPatchCheck.current = Date.now();
       if ((await checkAndDownloadPatch()) === 'downloaded' || patchReady) {
-        notify.info('Installing the latest fix', 'SplitIt restarts in a moment.');
+        notify.info('Installing the latest fix', 'SplitOuting restarts in a moment.');
         await restartIntoPatch();
         return { kind: 'restarting' };
       }

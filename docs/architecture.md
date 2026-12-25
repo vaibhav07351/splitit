@@ -1,4 +1,4 @@
-# SplitIt architecture
+# SplitOuting architecture
 
 What the system is. `engineering-standards.md` says how to change it; `security.md` says how
 it is protected; `decisions.md` records why it is this way.
@@ -99,8 +99,8 @@ Singh). Vaibhav pays Rs 1,300 for the paragliding video and photos, shared with 
 - Config only from env; the server refuses to start with missing or weak secrets.
 - Deploy: `docker compose up -d --build` in `backend/deploy`; rollback = previous image tag.
 - Backups: none yet (owner's choice for the first release, `decisions.md`).
-- Moving to a new address: point its DNS at the server, set `SPLITIT_DOMAIN` (new) and
-  `SPLITIT_OLD_DOMAIN` (previous) in the server's `deploy/.env`, change `EXPO_PUBLIC_API_URL` in
+- Moving to a new address: point its DNS at the server, set `SPLITOUTING_DOMAIN` (new) and
+  `SPLITOUTING_OLD_DOMAIN` (previous) in the server's `deploy/.env`, change `EXPO_PUBLIC_API_URL` in
   `frontend/eas.json` and `$Domain` in `deploy.ps1`, deploy, then ship a store build.
 
 ## B. Low-level design

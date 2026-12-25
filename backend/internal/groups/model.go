@@ -8,7 +8,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
 )
 
 // Group is one trip, flat or outing.

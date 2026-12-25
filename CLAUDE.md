@@ -1,4 +1,4 @@
-# SplitIt: engineering conventions
+# SplitOuting: engineering conventions
 
 Expense splitting for friend groups and trips, with "what did I really spend" insights.
 Frontend: Expo (React Native) + TypeScript + Expo Router. Backend: Go + PostgreSQL.

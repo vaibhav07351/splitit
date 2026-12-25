@@ -8,7 +8,7 @@ import { logger } from '@/shared/logging/logger';
  * value much over ~2 MB, so data is never kept under a single key). Every read is validated:
  * a value that no longer matches its schema reads as missing instead of crashing a screen.
  */
-const PREFIX = 'splitit.data.';
+const PREFIX = 'splitouting.data.';
 
 /** Reads and validates a value; null when missing or unreadable. */
 export async function readJson<T>(key: string, schema: z.ZodType<T>): Promise<T | null> {

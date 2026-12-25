@@ -74,7 +74,7 @@ export function TripPeopleScreen({ uid, groupId }: { uid: string; groupId: strin
   async function invite(): Promise<void> {
     await run("Couldn't make an invite link", async () => {
       const url = await actions.createInviteLink(groupId);
-      const outcome = await shareText(`Join our trip "${tripName}" on SplitIt: ${url}`);
+      const outcome = await shareText(`Join our trip "${tripName}" on SplitOuting: ${url}`);
       if (outcome === 'copied') {
         notify.success('Invite link copied', 'Paste it in your trip chat.');
       }

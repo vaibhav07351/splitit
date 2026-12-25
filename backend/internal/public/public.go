@@ -13,7 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 //go:embed pages/*.html
@@ -108,7 +108,7 @@ func (h *Handler) join(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// #nosec G203 -- the token was just checked to hold only base64url characters.
-	h.render(w, http.StatusOK, joinPage, template.URL("splitit://join/"+token))
+	h.render(w, http.StatusOK, joinPage, template.URL("splitouting://join/"+token))
 }
 
 // assetLinks proves to Android that this site and the app belong together.

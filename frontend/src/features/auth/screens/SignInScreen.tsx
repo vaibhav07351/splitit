@@ -21,7 +21,7 @@ const POINTS: readonly { icon: IconName; text: string }[] = [
   { icon: 'swap-horizontal-outline', text: 'The fewest payments to settle up' },
 ];
 
-/** First screen for someone signed out: what SplitIt does, and one way in. */
+/** First screen for someone signed out: what SplitOuting does, and one way in. */
 export function SignInScreen(): ReactNode {
   const styles = useStyles(makeStyles);
   const typography = useStyles(makeTypography);

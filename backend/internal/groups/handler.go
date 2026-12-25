@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 // UserIDFrom returns the signed-in user's id from the request context (auth provides it).

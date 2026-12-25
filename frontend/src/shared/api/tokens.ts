@@ -13,7 +13,7 @@ export interface SessionTokens {
   refreshToken: string;
 }
 
-const KEY = 'splitit.session';
+const KEY = 'splitouting.session';
 
 let cached: SessionTokens | null = null;
 let loading: Promise<SessionTokens | null> | null = null;

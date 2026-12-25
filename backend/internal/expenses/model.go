@@ -8,7 +8,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
 )
 
 // Kind says whether an expense is split with the group or is the owner's alone.

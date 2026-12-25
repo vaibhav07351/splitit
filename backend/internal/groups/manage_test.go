@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 // joinedTrip is the Nainital trip run by Vaibhav, joined by Vimal; Ansh and Singh are only names.

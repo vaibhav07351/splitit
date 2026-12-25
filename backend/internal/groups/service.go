@@ -11,9 +11,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
-	"github.com/vaibhav/splitit-server/internal/platform/secure"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/secure"
 )
 
 // Limits on what a person can create (docs/architecture.md: groups of 2 to 20).

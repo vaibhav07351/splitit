@@ -45,7 +45,7 @@ export interface RequestOptions {
 function buildUrl(path: string, query?: Query): string {
   const base = getApiBaseUrl();
   if (!base) {
-    throw new NetworkError('The SplitIt API address is not configured');
+    throw new NetworkError('The SplitOuting API address is not configured');
   }
   const params = Object.entries(query ?? {})
     .filter(([, v]) => v !== undefined && v !== '')
@@ -160,7 +160,7 @@ async function accessToken(): Promise<string> {
 }
 
 /**
- * Call the SplitIt API. Resolves with the parsed JSON body (undefined for 204), rejects with
+ * Call the SplitOuting API. Resolves with the parsed JSON body (undefined for 204), rejects with
  * ApiError for an error answer and NetworkError when there was no answer. An expired access
  * token is refreshed once and the request retried.
  */

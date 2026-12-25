@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 // memStore is an in-memory Store with the same version and sequence rules as Postgres.

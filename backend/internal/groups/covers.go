@@ -5,8 +5,8 @@ import (
 	"errors"
 	"regexp"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 // Limits on a group's cover rules, so one request can't store an unbounded document.

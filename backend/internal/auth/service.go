@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
-	"github.com/vaibhav/splitit-server/internal/platform/secure"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/secure"
 )
 
 // TokenPair is what the app stores after sign-in or refresh.

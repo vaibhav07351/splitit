@@ -11,17 +11,17 @@ const easConfig = require('./eas.json');
 // not the environment, so a build and its later patches always agree on the native config.
 const INVITE_HOST = new URL(easConfig.build.production.env.EXPO_PUBLIC_API_URL).host;
 
-// The EAS project (expo.dev account vaibhav07351, project "splitit"): builds and patch updates.
-const EAS_PROJECT_ID = '3491e8c9-127b-433b-a3a1-ed28e94160a4';
+// The EAS project (expo.dev account vaibhav07351, project "splitouting"): builds and patch updates.
+const EAS_PROJECT_ID = '16dd8666-4ffe-49bc-9e7f-077c1c77bac5';
 
 module.exports = ({ config }) => ({
   ...config,
-  name: 'SplitIt',
-  slug: 'splitit',
+  name: 'SplitOuting',
+  slug: 'splitouting',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  scheme: 'splitit',
+  scheme: 'splitouting',
   // 'automatic' lets native pickers follow the phone; the app itself starts light and offers
   // Light / Dark / System in Settings (src/theme).
   userInterfaceStyle: 'automatic',
@@ -48,7 +48,7 @@ module.exports = ({ config }) => ({
   },
   ios: {
     supportsTablet: false,
-    bundleIdentifier: 'com.vaibhav07351.splitit',
+    bundleIdentifier: 'com.vaibhav07351.splitouting',
   },
   android: {
     adaptiveIcon: {
@@ -57,13 +57,13 @@ module.exports = ({ config }) => ({
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
-    package: 'com.vaibhav07351.splitit',
+    package: 'com.vaibhav07351.splitouting',
     // Backups would copy the session tokens to other devices (docs/security.md).
     allowBackup: false,
     predictiveBackGestureEnabled: false,
     softwareKeyboardLayoutMode: 'resize',
     permissions: [],
-    // Expo's template adds these; SplitIt draws over no other app and keeps no files.
+    // Expo's template adds these; SplitOuting draws over no other app and keeps no files.
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.READ_EXTERNAL_STORAGE',

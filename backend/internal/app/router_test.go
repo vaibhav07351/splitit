@@ -12,7 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/vaibhav/splitit-server/internal/platform/config"
+	"github.com/vaibhav/splitouting-server/internal/platform/config"
 )
 
 // A browser preflight from the web app must get a 204 with CORS headers, not chi's 405.
@@ -26,7 +26,7 @@ func TestRouterAnswersWebPreflightOnAuthRoute(t *testing.T) {
 	router := NewRouter(config.Config{JWTSigningKey: make([]byte, 32)}, pool)
 
 	req := httptest.NewRequest(http.MethodOptions, "/v1/auth/google", nil)
-	req.Header.Set("Origin", "https://splitit.expo.app")
+	req.Header.Set("Origin", "https://splitouting.expo.app")
 	req.Header.Set("Access-Control-Request-Method", http.MethodPost)
 	req.Header.Set("Access-Control-Request-Headers", "content-type")
 	rec := httptest.NewRecorder()
@@ -35,7 +35,7 @@ func TestRouterAnswersWebPreflightOnAuthRoute(t *testing.T) {
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("status = %d, want 204", rec.Code)
 	}
-	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "https://splitit.expo.app" {
+	if got := rec.Header().Get("Access-Control-Allow-Origin"); got != "https://splitouting.expo.app" {
 		t.Fatalf("allow origin = %q", got)
 	}
 }

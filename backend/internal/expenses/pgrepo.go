@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
 )
 
 // PGStore stores expenses and settlements in PostgreSQL.

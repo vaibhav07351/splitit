@@ -1,4 +1,4 @@
-# SplitIt backend, standalone: Caddy (HTTPS) + API + PostgreSQL on one server.
+# SplitOuting backend, standalone: Caddy (HTTPS) + API + PostgreSQL on one server.
 #
 # Caddy owns ports 80/443 and gets the HTTPS certificate by itself. Postgres is on a private
 # network shared only with the API and publishes no host port.
@@ -6,21 +6,21 @@
 #   cp .env.example .env   # then fill it in
 #   docker compose up -d --build
 
-name: splitit
+name: splitouting
 
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: splitit
-      POSTGRES_USER: splitit
+      POSTGRES_DB: splitouting
+      POSTGRES_USER: splitouting
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=40", "-c", "work_mem=4MB"]
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U splitit -d splitit"]
+      test: ["CMD-SHELL", "pg_isready -U splitouting -d splitouting"]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -34,7 +34,7 @@ services:
   api:
     build:
       context: ..
-    image: splitit-api:local
+    image: splitouting-api:local
     restart: unless-stopped
     read_only: true
     depends_on:
@@ -42,7 +42,7 @@ services:
         condition: service_healthy
     environment:
       PORT: "8080"
-      DATABASE_URL: postgres://splitit:${POSTGRES_PASSWORD}@postgres:5432/splitit?sslmode=disable
+      DATABASE_URL: postgres://splitouting:${POSTGRES_PASSWORD}@postgres:5432/splitouting?sslmode=disable
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
       GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:?set GOOGLE_WEB_CLIENT_ID in .env}
       GOOGLE_ANDROID_CLIENT_IDS: ${GOOGLE_ANDROID_CLIENT_IDS:?set GOOGLE_ANDROID_CLIENT_IDS in .env}
@@ -52,7 +52,7 @@ services:
       CRITICAL_UPDATE_AFTER: ${CRITICAL_UPDATE_AFTER:-}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
-      PUBLIC_BASE_URL: https://${SPLITIT_DOMAIN:?set SPLITIT_DOMAIN in .env}
+      PUBLIC_BASE_URL: https://${SPLITOUTING_DOMAIN:?set SPLITOUTING_DOMAIN in .env}
     expose:
       - "8080"
     stop_grace_period: 20s
@@ -73,8 +73,8 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      SPLITIT_DOMAIN: ${SPLITIT_DOMAIN}
-      SPLITIT_OLD_DOMAIN: ${SPLITIT_OLD_DOMAIN:-}
+      SPLITOUTING_DOMAIN: ${SPLITOUTING_DOMAIN}
+      SPLITOUTING_OLD_DOMAIN: ${SPLITOUTING_OLD_DOMAIN:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

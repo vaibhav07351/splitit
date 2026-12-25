@@ -9,7 +9,7 @@ export class AppError extends Error {
 }
 
 export const OFFLINE_MESSAGE =
-  "Can't reach SplitIt right now. Check your connection and try again.";
+  "Can't reach SplitOuting right now. Check your connection and try again.";
 export const GENERIC_MESSAGE = 'Something went wrong. Please try again.';
 
 /**

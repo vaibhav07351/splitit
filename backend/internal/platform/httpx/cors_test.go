@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-var testCORSHosts = []string{"splitit.expo.app", "*.splitit.expo.app", "localhost:*"}
+var testCORSHosts = []string{"splitouting.expo.app", "*.splitouting.expo.app", "localhost:*"}
 
 func serveCORS(t *testing.T, method, origin string, preflight bool) (*httptest.ResponseRecorder, bool) {
 	t.Helper()
@@ -30,9 +30,9 @@ func serveCORS(t *testing.T, method, origin string, preflight bool) (*httptest.R
 
 func TestCORSAllowsKnownOrigins(t *testing.T) {
 	for _, origin := range []string{
-		"https://splitit.expo.app",
-		"https://SPLITIT.expo.app",
-		"https://beta.splitit.expo.app",
+		"https://splitouting.expo.app",
+		"https://SPLITOUTING.expo.app",
+		"https://beta.splitouting.expo.app",
 		"http://localhost:8082",
 	} {
 		rec, reached := serveCORS(t, http.MethodPost, origin, false)
@@ -46,7 +46,7 @@ func TestCORSAllowsKnownOrigins(t *testing.T) {
 }
 
 func TestCORSAnswersPreflightWithoutCallingHandler(t *testing.T) {
-	rec, reached := serveCORS(t, http.MethodOptions, "https://splitit.expo.app", true)
+	rec, reached := serveCORS(t, http.MethodOptions, "https://splitouting.expo.app", true)
 	if reached {
 		t.Fatal("preflight must not reach the handler")
 	}
@@ -61,10 +61,10 @@ func TestCORSAnswersPreflightWithoutCallingHandler(t *testing.T) {
 func TestCORSIgnoresUnknownOrMissingOrigin(t *testing.T) {
 	for _, origin := range []string{
 		"https://evil.example",
-		"https://splitit.expo.app.evil.example",
-		"https://splitit--abc123.expo.app",
+		"https://splitouting.expo.app.evil.example",
+		"https://splitouting--abc123.expo.app",
 		"null",
-		"ftp://splitit.expo.app",
+		"ftp://splitouting.expo.app",
 	} {
 		rec, reached := serveCORS(t, http.MethodOptions, origin, true)
 		if !reached {

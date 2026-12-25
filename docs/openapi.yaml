@@ -1,7 +1,7 @@
-# The SplitIt API. A test (internal/app/router_test.go) fails when an endpoint is missing here.
+# The SplitOuting API. A test (internal/app/router_test.go) fails when an endpoint is missing here.
 openapi: 3.1.0
 info:
-  title: SplitIt API
+  title: SplitOuting API
   version: 1.0.0
   description: >
     Amounts are integer paise (Rs 1,230.33 = 123033). A trip the caller is not in answers the

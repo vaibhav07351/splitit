@@ -16,7 +16,7 @@ const (
 
 // CORS lets the web app (a different site from the API) call it from a browser.
 // allowedHosts are host patterns matched against the request Origin's host with path.Match
-// (e.g. "splitit.expo.app", "*.splitit.expo.app", "localhost:*"). Requests with no Origin
+// (e.g. "splitouting.expo.app", "*.splitouting.expo.app", "localhost:*"). Requests with no Origin
 // (the phone app) and from other origins pass through untouched, so the browser keeps
 // blocking unknown sites.
 // It panics on a malformed pattern: the list is fixed in code, so that is a programming error.

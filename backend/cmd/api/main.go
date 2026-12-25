@@ -1,4 +1,4 @@
-// Command api runs the SplitIt HTTP server.
+// Command api runs the SplitOuting HTTP server.
 package main
 
 import (
@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/vaibhav/splitit-server/internal/app"
-	"github.com/vaibhav/splitit-server/internal/platform/config"
-	"github.com/vaibhav/splitit-server/internal/platform/db"
-	"github.com/vaibhav/splitit-server/internal/platform/monitoring"
+	"github.com/vaibhav/splitouting-server/internal/app"
+	"github.com/vaibhav/splitouting-server/internal/platform/config"
+	"github.com/vaibhav/splitouting-server/internal/platform/db"
+	"github.com/vaibhav/splitouting-server/internal/platform/monitoring"
 )
 
 const shutdownTimeout = 15 * time.Second
@@ -32,7 +32,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	flush, err := monitoring.Init(cfg.SentryDSN, "splitit-api")
+	flush, err := monitoring.Init(cfg.SentryDSN, "splitouting-api")
 	if err != nil {
 		return err
 	}

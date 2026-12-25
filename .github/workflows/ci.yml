@@ -36,12 +36,12 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: splitit
+          POSTGRES_USER: splitouting
           POSTGRES_PASSWORD: ci-only-password
-          POSTGRES_DB: splitit_test
+          POSTGRES_DB: splitouting_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U splitit" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U splitouting" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -55,7 +55,7 @@ jobs:
         run: go test ./...
       - name: Integration tests (real Postgres)
         env:
-          TEST_DATABASE_URL: postgres://splitit:ci-only-password@localhost:5432/splitit_test?sslmode=disable
+          TEST_DATABASE_URL: postgres://splitouting:ci-only-password@localhost:5432/splitouting_test?sslmode=disable
         run: go test -tags integration -count=1 ./internal/integration
       - name: gosec
         run: go run github.com/securego/gosec/v2/cmd/gosec@v2.31.0 -severity high -confidence medium ./...
@@ -67,11 +67,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker build -t splitit-api:ci backend
+      - run: docker build -t splitouting-api:ci backend
       - name: trivy (known holes in the server image)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: splitit-api:ci
+          image-ref: splitouting-api:ci
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'

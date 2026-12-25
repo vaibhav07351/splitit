@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/vaibhav/splitit-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
 )
 
 // PGStore stores groups, members and invites in PostgreSQL.

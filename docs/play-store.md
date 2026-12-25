@@ -1,12 +1,12 @@
 # Play Store kit
 
-Everything to paste into Google Play Console for SplitIt, in the order it asks. The pictures are in
+Everything to paste into Google Play Console for SplitOuting, in the order it asks. The pictures are in
 `docs/store/`. Keep the data answers in step with `/privacy` and `security.md` section 7.
 
-- Package: `com.vaibhav07351.splitit`
-- Privacy policy: `https://<SPLITIT_DOMAIN>/privacy`
-- Account deletion: `https://<SPLITIT_DOMAIN>/delete-account`
-- `<SPLITIT_DOMAIN>` is the API address in `frontend/eas.json` (`EXPO_PUBLIC_API_URL`)
+- Package: `com.vaibhav07351.splitouting`
+- Privacy policy: `https://<SPLITOUTING_DOMAIN>/privacy`
+- Account deletion: `https://<SPLITOUTING_DOMAIN>/delete-account`
+- `<SPLITOUTING_DOMAIN>` is the API address in `frontend/eas.json` (`EXPO_PUBLIC_API_URL`)
 
 ## The road to Production
 
@@ -25,7 +25,7 @@ New builds during the 14 days are fine. The count is about testers staying opted
 
 | Field | Answer |
 |---|---|
-| App name | SplitIt: Trip Expenses |
+| App name | SplitOuting: Trip Expenses |
 | Default language | English (India) |
 | App or game | App |
 | Free or paid | Free |
@@ -41,7 +41,7 @@ Split trip expenses with friends and see what the trip really cost you.
 **Full description**
 
 ```
-Back from a trip and nobody knows who owes what? SplitIt keeps every expense in one place and works it out.
+Back from a trip and nobody knows who owes what? SplitOuting keeps every expense in one place and works it out.
 
 SEE WHAT IT REALLY COST YOU
 Your share of the group's bills plus what you bought for yourself, split by category: stay, travel, food, adventure and more.
@@ -53,7 +53,7 @@ ADD AN EXPENSE IN SECONDS
 Tap a category, type the amount, pick who shares it. Split equally or by exact amounts. Things you bought for yourself stay visible only to you.
 
 SETTLE UP WITH FEWER PAYMENTS
-SplitIt suggests a short list of payments that clears the whole trip. Pay in any app you like, then mark it as paid.
+SplitOuting suggests a short list of payments that clears the whole trip. Pay in any app you like, then mark it as paid.
 
 COVER A FRIEND
 Paying for someone? Take over their share, all of it or only some categories.
@@ -67,7 +67,7 @@ A timeline of where you went, with whom, and what it cost. Amounts stay hidden u
 INVITE WITH A LINK
 Share one link. Friends open it, pick their name and see the trip. Friends who don't use the app can still be part of the split.
 
-SplitIt does not move money and never asks for bank details. No ads.
+SplitOuting does not move money and never asks for bank details. No ads.
 Amounts are in Indian rupees.
 ```
 
@@ -91,7 +91,7 @@ The people and trips in the pictures are made up.
 | Content rating | Category: Utility or other. No violence, sexual content, gambling or drugs. People can exchange content: Yes (trip and expense names, only with friends they invited). Shares location: No. Digital purchases: No |
 | Target audience | 18 and over |
 | News, health, government app | No |
-| Financial features | SplitIt lends, holds and moves no money. Tick "My app doesn't provide any financial features", unless the list has one for expense tracking |
+| Financial features | SplitOuting lends, holds and moves no money. Tick "My app doesn't provide any financial features", unless the list has one for expense tracking |
 | Advertising ID | No, the app does not use it |
 
 ### Data safety
@@ -129,7 +129,7 @@ registered. Once the first build is uploaded:
 ## 5. Build and release
 
 ```powershell
-cd "d:\Project Apps\splitit\frontend"
+cd "d:\Project Apps\splitouting\frontend"
 npx eas build -p android --profile production
 ```
 
@@ -137,7 +137,7 @@ Release name: `1.0.0`
 
 ```
 <en-US>
-First release of SplitIt.
+First release of SplitOuting.
 - Split trip expenses equally or by exact amounts
 - See what the trip really cost you, by category
 - Settle up with fewer payments
@@ -153,7 +153,7 @@ Sign in with Google to start.
 I made an app for splitting trip expenses and need 12 testers for 2 weeks before Google lets me publish it.
 1. Send me the Gmail address you use on your phone's Play Store.
 2. Open this link on that phone and tap "Become a tester": <opt-in link>
-3. Install SplitIt from the Play Store link on that page.
+3. Install SplitOuting from the Play Store link on that page.
 Please keep it installed and don't leave the test for 14 days. Tell me anything that is confusing or broken.
 ```
 

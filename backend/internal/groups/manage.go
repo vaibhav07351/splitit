@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
 )
 
 // Errors with a message the person can act on.

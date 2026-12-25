@@ -1,5 +1,5 @@
 /**
- * SplitIt's money rules as pure functions, the app's twin of the server's Go `ledger` package.
+ * SplitOuting's money rules as pure functions, the app's twin of the server's Go `ledger` package.
  * Both run every case in fixtures/ledger-cases.json, so the phone and the server always show
  * the same numbers. All amounts are integer paise.
  */

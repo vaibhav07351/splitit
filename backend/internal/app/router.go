@@ -10,14 +10,14 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/vaibhav/splitit-server/internal/account"
-	"github.com/vaibhav/splitit-server/internal/auth"
-	"github.com/vaibhav/splitit-server/internal/expenses"
-	"github.com/vaibhav/splitit-server/internal/groups"
-	"github.com/vaibhav/splitit-server/internal/ledger"
-	"github.com/vaibhav/splitit-server/internal/platform/config"
-	"github.com/vaibhav/splitit-server/internal/platform/httpx"
-	"github.com/vaibhav/splitit-server/internal/public"
+	"github.com/vaibhav/splitouting-server/internal/account"
+	"github.com/vaibhav/splitouting-server/internal/auth"
+	"github.com/vaibhav/splitouting-server/internal/expenses"
+	"github.com/vaibhav/splitouting-server/internal/groups"
+	"github.com/vaibhav/splitouting-server/internal/ledger"
+	"github.com/vaibhav/splitouting-server/internal/platform/config"
+	"github.com/vaibhav/splitouting-server/internal/platform/httpx"
+	"github.com/vaibhav/splitouting-server/internal/public"
 )
 
 // authRateLimit is the per-IP limit on sign-in and refresh calls. userRateLimit is the
@@ -31,11 +31,11 @@ const (
 )
 
 // androidPackage is the app's Play Store id (frontend/app.config.js).
-const androidPackage = "com.vaibhav07351.splitit"
+const androidPackage = "com.vaibhav07351.splitouting"
 
 // webOrigins are the web app hosts allowed to call the API from a browser (CORS).
 // Phones send no Origin and are not affected.
-var webOrigins = []string{"splitit.expo.app", "*.splitit.expo.app", "localhost:*"}
+var webOrigins = []string{"splitouting.expo.app", "*.splitouting.expo.app", "localhost:*"}
 
 // NewRouter wires every module and returns the full HTTP handler.
 func NewRouter(cfg config.Config, pool *pgxpool.Pool) http.Handler {

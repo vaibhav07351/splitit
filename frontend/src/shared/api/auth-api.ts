@@ -22,7 +22,7 @@ const signInSchema = z.object({
   }),
 });
 
-/** Exchange a Google id token for a SplitIt session and remember its tokens. */
+/** Exchange a Google id token for a SplitOuting session and remember its tokens. */
 export async function signInWithGoogle(idToken: string): Promise<ApiUser> {
   const res = signInSchema.parse(
     await apiRequest<unknown>('/v1/auth/google', {

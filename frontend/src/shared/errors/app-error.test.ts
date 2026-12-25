@@ -19,7 +19,7 @@ describe('toUserMessage', () => {
   });
 
   it('turns any network failure into one clear line', () => {
-    expect(toUserMessage(new NetworkError('The SplitIt API address is not configured'))).toBe(
+    expect(toUserMessage(new NetworkError('The SplitOuting API address is not configured'))).toBe(
       OFFLINE_MESSAGE,
     );
     expect(toUserMessage(new NetworkError('Request timed out'))).toBe(OFFLINE_MESSAGE);
