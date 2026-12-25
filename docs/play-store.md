@@ -79,7 +79,8 @@ Amounts are in Indian rupees.
 | Category | Travel & Local |
 | Contact email | the owner's public contact email (same as on the privacy page) |
 
-The people and trips in the pictures are made up.
+The people and trips in the pictures are made up. AI asset question: "Don't label assets" (real screens of
+the app, icon and banner drawn in code).
 
 ## 3. App content
 
@@ -87,8 +88,8 @@ The people and trips in the pictures are made up.
 |---|---|
 | Privacy policy | the link above |
 | Ads | No ads |
-| App access | Restricted: "Sign in with any Google account. No invite is needed: tap New trip to start." Add a spare Google account if Google asks for one |
-| Content rating | Category: Utility or other. No violence, sexual content, gambling or drugs. People can exchange content: Yes (trip and expense names, only with friends they invited). Shares location: No. Digital purchases: No |
+| Sign in details (was "App access") | Restricted, "Any Google account": "Sign in with any Google account. No invite is needed: tap New trip to start." Add a spare Google account if Google asks for one |
+| Content rating | Category: All Other App Types. No violence, sexual content, gambling or drugs. People can exchange content: Yes (trip and expense names), only with people they invited: Yes. Everything else: No |
 | Target audience | 18 and over |
 | News, health, government app | No |
 | Financial features | SplitOuting lends, holds and moves no money. Tick "My app doesn't provide any financial features", unless the list has one for expense tracking |
@@ -115,16 +116,30 @@ None is processed only in passing, and none is used for ads or analytics. If cra
 
 ## 4. Sign-in from the Play version
 
-Google Play signs the app again with its own key, so Google sign-in fails there until that key is
-registered. Once the first build is uploaded:
+Google Play signs the app again with its own keys, so Google sign-in and invite links fail there until
+those keys are registered. Done for this app on 26 December 2026.
 
-1. Play Console > Test and release > App integrity > App signing: copy the **SHA-1** and **SHA-256**
-   of the app signing key.
-2. Google Cloud > Google Auth Platform > Clients > Create client > Android: the package name above
-   and that SHA-1. Copy the new client id.
-3. Server `deploy/.env`: add the client id to `GOOGLE_ANDROID_CLIENT_IDS` and the SHA-256 to
-   `ANDROID_CERT_SHA256` (comma separated), then `sudo docker compose up -d api`.
-4. Google Auth Platform > Audience > **Publish app**. In testing mode only listed people can sign in.
+Play uses **three** keys (its "quantum-ready" signing), and each needs its own entry:
+
+| Play Console name | Phones that see it |
+|---|---|
+| App signing key, classical | Newer Android versions |
+| App signing key, post-quantum | Android 17 and up |
+| Previous app signing key | Older Android versions |
+
+If the keys ever change:
+
+1. Play Console > Protected with Play > Manage Play app signing > **Copy all certificate fingerprints**,
+   once for SHA-1 and once for SHA-256.
+2. Google Cloud > Google Auth Platform > Clients > Create client > Android, **once per SHA-1**, with the
+   package name above. Google says a new client can take from 5 minutes to a few hours to work.
+3. Server `deploy/.env`: `GOOGLE_ANDROID_CLIENT_IDS` needs every client id and `ANDROID_CERT_SHA256` every
+   SHA-256, plus the upload key (comma separated). Then `sudo docker compose up -d api`.
+4. Check `/.well-known/assetlinks.json` lists them all.
+
+The sign-in screen (Google Auth Platform > Audience) is published, so any Google account can sign in. Its
+home page and privacy links (Branding) still point to the old Google Sites pages: change them once the app
+has its own web address.
 
 ## 5. Build and release
 
@@ -133,10 +148,10 @@ cd "d:\Project Apps\splitouting\frontend"
 npx eas build -p android --profile production
 ```
 
-Release name: `1.0.0`
+Release name: `1.0.0`. Countries: India only for now (amounts are in rupees).
 
 ```
-<en-US>
+<en-IN>
 First release of SplitOuting.
 - Split trip expenses equally or by exact amounts
 - See what the trip really cost you, by category
@@ -144,7 +159,7 @@ First release of SplitOuting.
 - Invite friends with a link and manage who is on the trip
 - Works offline and syncs later
 Sign in with Google to start.
-</en-US>
+</en-IN>
 ```
 
 ## 6. Message for testers
