@@ -6,7 +6,7 @@ category, and the app proposes the fewest transfers to settle up.
 
 - `frontend/`: Expo app (TypeScript, Expo Router)
 - `backend/`: Go API with PostgreSQL
-- `docs/`: architecture, engineering standards, security, decisions
+- `docs/`: architecture, engineering standards, security, decisions, API contract, Play Store kit
 
 ## Develop (Windows PowerShell)
 

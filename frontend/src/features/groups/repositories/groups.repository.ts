@@ -19,7 +19,7 @@ import {
   type TripDetailsInput,
 } from '@/features/groups/types/group';
 import { apiRequest } from '@/shared/api/client';
-import { readJson, writeJson } from '@/shared/storage/json-store';
+import { readJson, removeKey, writeJson } from '@/shared/storage/json-store';
 
 /** Pages fetched at most when listing groups (200 each): far beyond a real person's trips. */
 const MAX_LIST_PAGES = 10;
@@ -63,6 +63,20 @@ export async function postInvite(groupId: string): Promise<Invite> {
   return inviteSchema.parse(
     await apiRequest<unknown>(`/v1/groups/${enc(groupId)}/invites`, { method: 'POST' }),
   );
+}
+
+export function deleteGroup(groupId: string): Promise<void> {
+  return apiRequest<void>(`/v1/groups/${enc(groupId)}`, { method: 'DELETE' });
+}
+
+export function deleteMember(groupId: string, memberId: string): Promise<void> {
+  return apiRequest<void>(`/v1/groups/${enc(groupId)}/members/${enc(memberId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function deleteInvites(groupId: string): Promise<void> {
+  return apiRequest<void>(`/v1/groups/${enc(groupId)}/invites`, { method: 'DELETE' });
 }
 
 export async function fetchInvitePreview(token: string): Promise<InvitePreview> {
@@ -111,6 +125,10 @@ export function readCachedGroup(uid: string, groupId: string): Promise<GroupDeta
 
 export function cacheGroup(uid: string, detail: GroupDetail): Promise<void> {
   return writeJson(detailKey(uid, detail.group.id), detail);
+}
+
+export function uncacheGroup(uid: string, groupId: string): Promise<void> {
+  return removeKey(detailKey(uid, groupId));
 }
 
 function enc(part: string): string {

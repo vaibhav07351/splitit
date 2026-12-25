@@ -1,0 +1,29 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{template "title" .}} - SplitIt</title>
+<style>
+body { margin: 0; background: #f6f7f8; color: #16211f; font: 17px/1.6 system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+.brand { font-size: 22px; font-weight: 700; margin: 0 0 32px; }
+.brand span, a { color: #0f766e; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 16px; }
+h2 { font-size: 19px; margin: 32px 0 8px; }
+p, ul, ol { margin: 0 0 14px; }
+ul, ol { padding-left: 22px; }
+li { margin-bottom: 6px; }
+.button { display: block; text-align: center; padding: 14px 20px; border-radius: 12px; margin: 0 0 12px;
+  background: #0f766e; color: #fff; font-weight: 600; text-decoration: none; }
+.button.second { background: #fff; color: #16211f; border: 1px solid #d5dbd9; }
+a:focus-visible { outline: 3px solid #16211f; outline-offset: 2px; }
+.small { color: #52605d; font-size: 15px; }
+</style>
+</head>
+<body><main>
+<p class="brand">Split<span>It</span></p>
+{{template "body" .}}
+</main></body>
+</html>{{end}}

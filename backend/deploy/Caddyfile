@@ -1,7 +1,8 @@
 # HTTPS front for the SplitIt API. Caddy gets and renews the certificate by itself.
-# SPLITIT_DOMAIN comes from deploy/.env (via docker-compose.yml).
+# SPLITIT_DOMAIN comes from deploy/.env (via docker-compose.yml). SPLITIT_OLD_DOMAIN is empty, or
+# the previous address, kept answering for app versions that were built with it.
 
-{$SPLITIT_DOMAIN} {
+{$SPLITIT_DOMAIN} {$SPLITIT_OLD_DOMAIN} {
 	encode gzip
 	header {
 		Strict-Transport-Security "max-age=63072000; includeSubDomains"

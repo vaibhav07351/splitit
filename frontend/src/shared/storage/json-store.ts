@@ -32,6 +32,10 @@ export async function writeJson(key: string, value: unknown): Promise<void> {
   await AsyncStorage.setItem(PREFIX + key, JSON.stringify(value));
 }
 
+export async function removeKey(key: string): Promise<void> {
+  await AsyncStorage.removeItem(PREFIX + key);
+}
+
 /** Removes every stored value whose key starts with `keyPrefix` (e.g. one account's data). */
 export async function removeAllWithPrefix(keyPrefix: string): Promise<void> {
   const keys = await AsyncStorage.getAllKeys();

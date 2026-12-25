@@ -1,6 +1,10 @@
+import { forgetTrip, syncAll } from '@/features/expenses/services/expenses.service';
 import {
   cacheGroup,
   cacheGroups,
+  deleteGroup,
+  deleteInvites,
+  deleteMember,
   fetchGroup,
   fetchGroups,
   fetchInvitePreview,
@@ -12,13 +16,13 @@ import {
   postMember,
   readCachedGroup,
   readCachedGroups,
+  uncacheGroup,
 } from '@/features/groups/repositories/groups.repository';
 import {
   groupConflictSchema,
   type CoversInput,
   type Group,
   type GroupDetail,
-  type Invite,
   type InvitePreview,
   type ListedGroup,
   type Member,
@@ -30,7 +34,6 @@ import { AppError } from '@/shared/errors/app-error';
 import { logger } from '@/shared/logging/logger';
 import { notifyStoreChanged, subscribeStore } from '@/shared/storage/store-events';
 import { forEachLimited } from '@/shared/utils/parallel';
-import { webAppOrigin } from '@/shared/utils/platform';
 
 /** Max length of a trip name and a member name (same limits as the server). */
 export const MAX_GROUP_NAME = 60;
@@ -49,12 +52,20 @@ export function cachedGroup(uid: string, groupId: string): Promise<GroupDetail |
 }
 
 /**
- * Refreshes the group list from the server into the local copy. Offline is not an error
- * (the local copy stays); anything else is thrown for the screen to show.
+ * Refreshes the group list from the server into the local copy, and drops the copies of trips
+ * no longer in it. Offline is not an error (the local copy stays); anything else is thrown for
+ * the screen to show.
  */
 export async function refreshGroups(uid: string): Promise<void> {
   try {
-    await cacheGroups(uid, await fetchGroups());
+    // Read before asking, so a trip started or joined meanwhile is never mistaken for a gone one.
+    const before = (await readCachedGroups(uid)) ?? [];
+    const groups = await fetchGroups();
+    await cacheGroups(uid, groups);
+    const current = new Set(groups.map((g) => g.id));
+    for (const gone of before.filter((g) => !current.has(g.id))) {
+      await forgetGroup(uid, gone.id);
+    }
     notifyStoreChanged();
   } catch (error) {
     if (error instanceof NetworkError) {
@@ -62,6 +73,18 @@ export async function refreshGroups(uid: string): Promise<void> {
     }
     throw error;
   }
+}
+
+/** Drops everything this phone holds of a trip the person is no longer in. */
+async function forgetGroup(uid: string, groupId: string): Promise<void> {
+  const list = await readCachedGroups(uid);
+  if (list?.some((g) => g.id === groupId)) {
+    await cacheGroups(
+      uid,
+      list.filter((g) => g.id !== groupId),
+    );
+  }
+  await Promise.all([uncacheGroup(uid, groupId), forgetTrip(uid, groupId)]);
 }
 
 /** Refreshes one group. A 404 means the person is no longer in it. */
@@ -75,6 +98,8 @@ export async function refreshGroup(uid: string, groupId: string): Promise<'ok' |
       return 'ok';
     }
     if (error instanceof ApiError && error.status === 404) {
+      await forgetGroup(uid, groupId);
+      notifyStoreChanged();
       return 'gone';
     }
     throw error;
@@ -130,14 +155,35 @@ export async function addFriend(uid: string, groupId: string, name: string): Pro
   return member;
 }
 
-/** A shareable invite link for the group: a web link when there is a web origin, else the app link. */
-export async function createInviteLink(groupId: string): Promise<{ invite: Invite; url: string }> {
-  const invite = await postInvite(groupId);
-  const origin = webAppOrigin();
-  const url = origin
-    ? `${origin}/join/${encodeURIComponent(invite.token)}`
-    : `splitit://join/${encodeURIComponent(invite.token)}`;
-  return { invite, url };
+/** Takes someone else off the trip. The expenses they are in stay. */
+export async function removeFriend(uid: string, groupId: string, memberId: string): Promise<void> {
+  await deleteMember(groupId, memberId);
+  await refreshGroup(uid, groupId);
+}
+
+/** Leaves the trip, after sending what is still waiting so friends keep it. */
+export async function leaveTrip(uid: string, groupId: string, myMemberId: string): Promise<void> {
+  await syncAll(uid);
+  await deleteMember(groupId, myMemberId);
+  await forgetGroup(uid, groupId);
+  notifyStoreChanged();
+}
+
+/** Deletes the trip for everyone in it. */
+export async function deleteTrip(uid: string, groupId: string): Promise<void> {
+  await deleteGroup(groupId);
+  await forgetGroup(uid, groupId);
+  notifyStoreChanged();
+}
+
+/** A new link that lets anyone who has it join the trip, for 7 days. */
+export async function createInviteLink(groupId: string): Promise<string> {
+  return (await postInvite(groupId)).url;
+}
+
+/** Turns off every invite link shared so far. */
+export function turnOffInviteLinks(groupId: string): Promise<void> {
+  return deleteInvites(groupId);
 }
 
 export async function previewInvite(token: string): Promise<InvitePreview> {

@@ -8,6 +8,7 @@ import { toUserMessage } from '@/shared/errors/app-error';
 import { BrandMark } from '@/shared/ui/BrandMark';
 import { Button } from '@/shared/ui/Button';
 import { notify } from '@/shared/ui/notify';
+import { PrivacyPolicyLink } from '@/shared/ui/PrivacyPolicyLink';
 import { Screen } from '@/shared/ui/Screen';
 import { usePalette, useStyles } from '@/theme/ThemeProvider';
 import { fonts, makeTypography, radii, spacing, typeScale, type Palette } from '@/theme/tokens';
@@ -57,8 +58,9 @@ export function SignInScreen(): ReactNode {
             onPress={() => void onContinue()}
           />
           <Text style={[typography.caption, styles.legal]}>
-            We use your Google name, email and photo to show you to your group. Nothing else.
+            We use your Google name, email and photo to sign you in and show you to your group.
           </Text>
+          <PrivacyPolicyLink />
         </View>
       }
     >

@@ -6,6 +6,7 @@ import { useSession } from '@/features/auth/hooks/use-session';
 import { CheckForUpdatesCard } from '@/features/update/components/CheckForUpdatesCard';
 import { toUserMessage } from '@/shared/errors/app-error';
 import { Button } from '@/shared/ui/Button';
+import { PrivacyPolicyLink } from '@/shared/ui/PrivacyPolicyLink';
 import { Card } from '@/shared/ui/Card';
 import { notify } from '@/shared/ui/notify';
 import { confirmAction } from '@/shared/utils/confirm';
@@ -67,6 +68,7 @@ export function SettingsScreen(): ReactNode {
 
       <SectionTitle title="App" />
       <CheckForUpdatesCard />
+      <PrivacyPolicyLink />
 
       {user ? (
         <>

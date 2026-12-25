@@ -50,12 +50,14 @@ type Service struct {
 	store   Store
 	users   UserNames
 	changes ChangeCounter
+	baseURL string
 	now     func() time.Time
 }
 
-// NewService wires the groups service.
-func NewService(store Store, users UserNames, changes ChangeCounter) *Service {
-	return &Service{store: store, users: users, changes: changes, now: time.Now}
+// NewService wires the groups service. baseURL is this server's public address, without a
+// trailing slash; invite links point at it.
+func NewService(store Store, users UserNames, changes ChangeCounter, baseURL string) *Service {
+	return &Service{store: store, users: users, changes: changes, baseURL: baseURL, now: time.Now}
 }
 
 // CreateInput is a new group: its name, optional dates and the friends to add by name.
@@ -122,7 +124,8 @@ func (s *Service) Create(ctx context.Context, userID string, in CreateInput) (De
 	}
 	now := s.now().UTC()
 	group := Group{ID: groupID, Name: name, StartsOn: in.StartsOn, EndsOn: in.EndsOn,
-		Currency: defaultCurrency, Covers: []ledger.Cover{}, Version: 1, CreatedAt: now, UpdatedAt: now}
+		Currency: defaultCurrency, Covers: []ledger.Cover{}, Version: 1, CreatedAt: now, UpdatedAt: now,
+		CreatedBy: userID}
 	me, err := newMember(groupID, fallbackName(myName), &userID, now)
 	if err != nil {
 		return Detail{}, err
@@ -139,10 +142,10 @@ func (s *Service) Create(ctx context.Context, userID string, in CreateInput) (De
 		}
 		members = append(members, m)
 	}
-	if err := s.store.CreateGroup(ctx, group, userID, members); err != nil {
+	if err := s.store.CreateGroup(ctx, group, members); err != nil {
 		return Detail{}, err
 	}
-	return Detail{Group: group, Members: members, MyMemberID: me.ID}, nil
+	return Detail{Group: group, Members: members, MyMemberID: me.ID, ManagerMemberID: me.ID}, nil
 }
 
 // List pages the caller's groups, newest first, each with their member id and latest change.
@@ -238,6 +241,7 @@ func (s *Service) AddPlaceholder(ctx context.Context, userID, groupID, rawName s
 // CreatedInvite is returned once: the token is never stored and cannot be shown again.
 type CreatedInvite struct {
 	Token     string    `json:"token"`
+	URL       string    `json:"url"`
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
@@ -260,7 +264,7 @@ func (s *Service) CreateInvite(ctx context.Context, userID, groupID string) (Cre
 	if err := s.store.CreateInvite(ctx, inv); err != nil {
 		return CreatedInvite{}, err
 	}
-	return CreatedInvite{Token: token, ExpiresAt: inv.ExpiresAt}, nil
+	return CreatedInvite{Token: token, URL: s.baseURL + "/join/" + token, ExpiresAt: inv.ExpiresAt}, nil
 }
 
 // PreviewInvite shows the group behind a live invite and the placeholders one can claim.
@@ -378,7 +382,8 @@ func (s *Service) detail(ctx context.Context, groupID, myMemberID string) (Detai
 	if err != nil {
 		return Detail{}, err
 	}
-	return Detail{Group: group, Members: members, MyMemberID: myMemberID}, nil
+	return Detail{Group: group, Members: members, MyMemberID: myMemberID,
+		ManagerMemberID: managerOf(group, members)}, nil
 }
 
 func (s *Service) notFound(err error) error {

@@ -23,6 +23,7 @@ type Group struct {
 	Version   int64          `json:"version"`
 	CreatedAt time.Time      `json:"createdAt"`
 	UpdatedAt time.Time      `json:"updatedAt"`
+	CreatedBy string         `json:"-"` // user id; "" once that account is deleted
 }
 
 // ListedGroup is a group in the caller's list, with their member id and the group's latest
@@ -55,6 +56,8 @@ type Detail struct {
 	Group      Group    `json:"group"`
 	Members    []Member `json:"members"`
 	MyMemberID string   `json:"myMemberId"`
+	// ManagerMemberID may delete the trip and remove people who joined (see managerOf).
+	ManagerMemberID string `json:"managerMemberId"`
 }
 
 // Invite is a link that lets someone join a group. Only the token's hash is stored.
@@ -99,7 +102,7 @@ type ListCursor struct {
 // Store persists groups, members and invites.
 type Store interface {
 	// CreateGroup inserts the group and its first members in one transaction.
-	CreateGroup(ctx context.Context, g Group, createdBy string, members []Member) error
+	CreateGroup(ctx context.Context, g Group, members []Member) error
 	// ListForUser pages the groups the user is an active member of, newest first, each with
 	// the user's member id (LastSeq is left 0 for the service to fill).
 	ListForUser(ctx context.Context, userID string, after *ListCursor, limit int) ([]ListedGroup, error)
@@ -110,6 +113,8 @@ type Store interface {
 	// UpdateCovers replaces the group's cover rules under the same version rule as UpdateGroup.
 	UpdateCovers(ctx context.Context, groupID string, covers []ledger.Cover, expectedVersion int64,
 		at time.Time) (Group, error)
+	// DeleteGroup soft-deletes the group. Deleting twice is fine.
+	DeleteGroup(ctx context.Context, groupID string, at time.Time) error
 	// ListMembers returns every member, removed ones included (old expenses name them).
 	ListMembers(ctx context.Context, groupID string) ([]Member, error)
 	// FindActiveMember finds the user's member row in the group, or ErrNotFound.
@@ -118,7 +123,11 @@ type Store interface {
 	// AddMember inserts the member. If the user already has a row in the group (a parallel
 	// join, or a removed member coming back) that row is made active and returned instead.
 	AddMember(ctx context.Context, m Member) (Member, error)
+	// RemoveMember marks a member as gone; their expenses stay. Removing twice is fine.
+	RemoveMember(ctx context.Context, groupID, memberID string, at time.Time) error
 	CreateInvite(ctx context.Context, inv Invite) error
+	// RevokeInvites turns off every live invite link of the group.
+	RevokeInvites(ctx context.Context, groupID string, at time.Time) error
 	FindInviteByHash(ctx context.Context, tokenHash string) (Invite, error)
 	// ClaimMember gives an unclaimed placeholder to the user (ErrAlreadyClaimed if taken).
 	ClaimMember(ctx context.Context, groupID, memberID, userID string) (Member, error)

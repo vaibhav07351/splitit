@@ -80,7 +80,7 @@ Singh). Vaibhav pays Rs 1,300 for the paragliding video and photos, shared with 
 | Two people edit one expense | Second save gets 409 with the server copy; nothing is overwritten silently |
 | Server down / 5xx | Outbox backs off 5 s doubling, cap 5 min; skips the wait on reconnect |
 | A write the server refuses (400/403/404) | Parked with Retry / Discard; never silently dropped |
-| Member removed from group | Their next sync gets 404 for that group; the app drops its local copy |
+| Member removed from a trip, or the trip deleted | It is missing from the trips list or answers 404; the app drops its local copy, including changes still waiting for it |
 | Version check unreachable | App keeps working; no update gate is shown |
 | DB slow | `statement_timeout` 15 s; request fails with 503-style error, app retries |
 
@@ -98,7 +98,10 @@ Singh). Vaibhav pays Rs 1,300 for the paragliding video and photos, shared with 
 - `/healthz` pings the DB (503 `db_down` when it fails).
 - Config only from env; the server refuses to start with missing or weak secrets.
 - Deploy: `docker compose up -d --build` in `backend/deploy`; rollback = previous image tag.
-- Backups: nightly encrypted `pg_dump` off the server, restore tested (added before release).
+- Backups: none yet (owner's choice for the first release, `decisions.md`).
+- Moving to a new address: point its DNS at the server, set `SPLITIT_DOMAIN` (new) and
+  `SPLITIT_OLD_DOMAIN` (previous) in the server's `deploy/.env`, change `EXPO_PUBLIC_API_URL` in
+  `frontend/eas.json` and `$Domain` in `deploy.ps1`, deploy, then ship a store build.
 
 ## B. Low-level design
 
@@ -115,7 +118,7 @@ backend/
   cmd/api/             main: config, DB, migrations, HTTP server, graceful shutdown
   internal/app/        composition root (router.go) + architecture test
   internal/<module>/   model.go service.go handler.go pgrepo.go (+ tests)
-    auth/  groups/  expenses/  ledger/
+    auth/  groups/  expenses/  ledger/  public/
   internal/platform/   config, db (+ migrations), httpx, monitoring
 ```
 
@@ -125,10 +128,11 @@ backend/
 |---|---|---|
 | `auth` (Go) | Google ID token -> own session (30-min access JWT + rotating refresh) | `Middleware`, `ClaimsFrom(ctx)` |
 | `groups` (Go) | Groups, members (incl. placeholders), invite links, membership checks | `Service.RequireMember(ctx, userID, groupID) (Member, error)`; needs a `ChangeCounter` (the expenses store) for the list's `lastSeq` |
+| `public` (Go) | Web pages a browser opens without signing in: privacy policy, account deletion, invite landing, Android App Links file | `NewHandler(...)`; holds no data and reads none |
 | `expenses` (Go) | Validate and store expenses and settlements; change feed | handlers under `/v1/groups/{id}/...` |
 | `ledger` (Go, pure) | Split maths, balances, covering, settle plan | `Split(...)`, `Balances(...)`, `CoverTransfers(...)`, `SettlePlan(...)` |
 | `expenses` (app) | Add/edit form, categories (order and guess learned from the person's trips), local trip copy, outbox and sync | `useTrip()`, `useTripActions()`, `useCategories(uid, groupId)`, `guessCategory(name, history)`, `useSyncEngine(uid)` |
-| `report` (app) | "What the trip cost you" (or a friend: the same report from their side, without what they keep private), group total, per person, insights, the full table; the trip screen | `useTripReport(uid, groupId)`, `usePersonReport(data, member)`, `tripReport()`, `costOfEach()`, `settleUp()`, `tripInsights()`, `tableRows()` |
+| `report` (app) | "What the trip cost you" (or a friend: the same report from their side, without what they keep private), group total, per person, insights, the full table; the trip screen; the People screen (invite, add, remove, leave, delete) | `useTripReport(uid, groupId)`, `usePersonReport(data, member)`, `tripReport()`, `costOfEach()`, `settleUp()`, `tripInsights()`, `tableRows()` |
 | `cover` (app) | Set up who pays for a friend who isn't paying | `CoverScreen`, `CoverSummary` |
 | `settle` (app) | Settle plan view, record a payment | `SettleView` |
 | `home` (app) | A timeline of trips by year; a trip unfolds to its people, biggest spend and balance; amounts hidden on every start, behind a show/hide switch | `useTripsOverview(uid)`, `tripsByYear()`, `TripTimeline` |
@@ -194,8 +198,11 @@ Deletes are soft (`deleted_at`) so offline phones learn about them through the c
 | `GET /groups/{id}` | Group, members, my member id | Member only, else 404 |
 | `PATCH /groups/{id}` | Change name and optional dates `{ name, startsOn, endsOn, version }` | Member only, else 404; dates `YYYY-MM-DD`, end not before start; stale `version` gets 409 with the current group |
 | `PATCH /groups/{id}/covers` | Set who pays for whom `{ covers, version }` | Member only, else 404; everyone named must be in the trip; replaces the whole list; stale `version` gets 409 with the current group |
+| `DELETE /groups/{id}` | Delete the trip for everyone | Only who runs it, else 403 `manager_only`; soft delete, turns off its links |
 | `POST /groups/{id}/members` | Add placeholder member | |
-| `POST /groups/{id}/invites` | New invite link | Returns the token once; 7-day expiry |
+| `DELETE /groups/{id}/members/{memberId}` | Remove someone; your own id = leave | Anyone may remove a name nobody joined as; only who runs the trip removes a person (also turns off its links); the last person gets 409 `last_person` |
+| `POST /groups/{id}/invites` | New invite link | Returns `token` and `url` once; 7-day expiry |
+| `DELETE /groups/{id}/invites` | Turn off every invite link | Any member |
 | `GET /invites/{token}` | Preview: group name, placeholders to claim | Signed in; 20/min per IP |
 | `POST /invites/{token}/join` | Join, optionally claiming a placeholder | Joining twice returns the same member |
 | `GET /groups/{id}/changes?since=&limit=` | Expenses + settlements changed after the cursor | Max 500, deletes included, others' personal expenses left out |
@@ -205,6 +212,20 @@ Deletes are soft (`deleted_at`) so offline phones learn about them through the c
 | `DELETE /groups/{id}/settlements/{settlementId}?version=` | Remove a payment | Only its payer or receiver |
 | `GET /groups/{id}/balances` | Balances + settle plan | Computed by `ledger` |
 | `DELETE /account` | Delete my account | Personal expenses erased, member rows anonymised, sign-in removed |
+
+Who runs a trip (`managerMemberId` in `GET /groups/{id}`): the person who started it while they are
+in it, else the one who joined earliest. The server works it out; nothing is stored.
+
+The full contract is `openapi.yaml`; a Go test fails when a route is missing from it.
+
+### Public web pages (same address, no sign-in, HTML)
+
+| Path | Purpose |
+|---|---|
+| `/privacy` | Privacy policy, linked from sign-in, Settings and the store listing |
+| `/delete-account` | How to delete an account (Google Play needs this link) |
+| `/join/{token}` | Where an invite link lands without the app; with it, Android opens the app directly |
+| `/.well-known/assetlinks.json` | Tells Android which signing keys may open `/join/` links (`ANDROID_CERT_SHA256`) |
 
 Errors are always `{ "code": "...", "message": "..." }` with the right status (400 validation,
 401, 403, 404 for "not yours" too, 409 conflict, 413 too large, 429 with `Retry-After`).

@@ -1,0 +1,45 @@
+{{define "title"}}Privacy policy{{end}}
+{{define "body"}}<h1>Privacy policy</h1>
+<p class="small">SplitIt for Android. Last updated 25 December 2026.</p>
+<p>SplitIt helps friends split trip expenses. It collects only what that needs. There are no ads,
+and we never sell your data.</p>
+<h2>What we collect</h2>
+<ul>
+<li><strong>From Google when you sign in:</strong> your name, email address and profile photo link.</li>
+<li><strong>What you add:</strong> trips and their dates, the names of friends on them, expenses,
+notes, who covers whom, and payments you record.</li>
+<li><strong>Technical data:</strong> our server keeps short-lived logs of requests (time, type of
+request, an account number and errors) and uses your IP address briefly to stop abuse. App updates
+use a random number that stands for your installed copy of the app.</li>
+</ul>
+<p>We don't collect your location, contacts, messages or bank details. SplitIt never moves money.</p>
+<h2>Why</h2>
+<p>To sign you in, keep your trips the same on everyone's phones, work out who owes whom, and keep
+the service safe and working.</p>
+<h2>Who can see it</h2>
+<ul>
+<li>People on a trip see its members' names, its shared expenses and its payments. They don't see
+your email address.</li>
+<li>Expenses you mark as "Just mine" are shown only to you.</li>
+<li>Anyone with a trip's invite link can join it. Links stop working after 7 days, or when someone
+on the trip turns them off.</li>
+<li>Companies that run parts of the service for us: Google (sign-in), Oracle Cloud (our server, in
+India) and Expo (app updates).</li>
+</ul>
+<h2>How long we keep it</h2>
+<p>For as long as you have an account. A trip that is deleted disappears for everyone in it; its
+records stay on our server marked as deleted until you ask us to erase them.</p>
+<h2>Your choices</h2>
+<ul>
+<li>Change or delete your expenses, leave a trip, or delete a trip you run, in the app.</li>
+<li><a href="/delete-account">Delete your account</a> at any time. Shared expenses stay for your
+friends, without your name.</li>
+<li>Ask us for a copy of your data, or to correct or erase it.</li>
+</ul>
+<h2>Safety</h2>
+<p>Data travels encrypted (HTTPS). Sign-in keys are kept in your phone's secure storage.</p>
+<h2>Children</h2>
+<p>SplitIt is not made for children under 18.</p>
+{{if .SupportEmail}}<h2>Contact</h2>
+<p>For questions, requests or complaints (including grievances under India's Digital Personal Data
+Protection Act 2023): <a href="mailto:{{.SupportEmail}}">{{.SupportEmail}}</a>.</p>{{end}}{{end}}

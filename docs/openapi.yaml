@@ -1,0 +1,356 @@
+# The SplitIt API. A test (internal/app/router_test.go) fails when an endpoint is missing here.
+openapi: 3.1.0
+info:
+  title: SplitIt API
+  version: 1.0.0
+  description: >
+    Amounts are integer paise (Rs 1,230.33 = 123033). A trip the caller is not in answers the
+    same 404 as one that does not exist. Unknown fields in a body are refused with 400.
+servers:
+  - url: https://130-210-78-104.sslip.io
+security:
+  - bearer: []
+paths:
+  /v1/config:
+    get:
+      summary: Which app versions are supported
+      security: []
+      responses:
+        '200': { description: minVersion, latestVersion and criticalUpdateAfter }
+  /v1/auth/google:
+    post:
+      summary: Sign in with a Google ID token (20 a minute per IP)
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/SignIn' }
+      responses:
+        '200': { description: The person and a new token pair }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/auth/refresh:
+    post:
+      summary: Swap a refresh token for a new pair; reusing an old one ends the session
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/Refresh' }
+      responses:
+        '200': { description: A new token pair }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/auth/logout:
+    post:
+      summary: End this session
+      responses:
+        '204': { description: Signed out }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/me:
+    get:
+      summary: The signed-in person
+      responses:
+        '200': { description: Id, name, email and photo link }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/account:
+    delete:
+      summary: Delete my account; my name leaves shared trips, my personal expenses are erased
+      responses:
+        '204': { description: Deleted }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups:
+    get:
+      summary: My trips, newest first
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 200 } }
+      responses:
+        '200': { description: A page of trips with nextCursor }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      summary: Start a trip
+      requestBody: { $ref: '#/components/requestBodies/NewGroup' }
+      responses:
+        '201': { $ref: '#/components/responses/GroupDetail' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+    get:
+      summary: A trip, its members and who runs it
+      responses:
+        '200': { $ref: '#/components/responses/GroupDetail' }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      summary: Change the name and dates
+      requestBody: { $ref: '#/components/requestBodies/EditGroup' }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        '409': { description: Someone saved first; carries the trip as it is now }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete the trip for everyone (only the member who runs it)
+      responses:
+        '204': { description: Deleted; its invite links are off }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/covers:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+    patch:
+      summary: Set who pays for whom (replaces the whole list)
+      requestBody: { $ref: '#/components/requestBodies/Covers' }
+      responses:
+        '200': { $ref: '#/components/responses/Group' }
+        '409': { description: Someone saved first; carries the trip as it is now }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/members:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+    post:
+      summary: Add a friend by name
+      requestBody: { $ref: '#/components/requestBodies/NewMember' }
+      responses:
+        '201': { description: The new member }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/members/{memberID}:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+      - { name: memberID, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: >
+        Leave (my own id), or take someone off the trip. Someone who joined can be removed only
+        by the member who runs the trip, and that turns off its invite links.
+      responses:
+        '204': { description: Removed }
+        '409': { description: The last person with the app can't leave; delete the trip }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/invites:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+    post:
+      summary: A new invite link, valid for 7 days
+      responses:
+        '201': { description: The token, the link to share and when it expires (shown once) }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Turn off every invite link of the trip
+      responses:
+        '204': { description: Turned off }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/invites/{token}:
+    parameters:
+      - { $ref: '#/components/parameters/token' }
+    get:
+      summary: What an invite is for, before joining (20 a minute per IP)
+      responses:
+        '200': { description: Trip name, how many people, and the names one can claim }
+        '410': { description: The link expired or was turned off }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/invites/{token}/join:
+    parameters:
+      - { $ref: '#/components/parameters/token' }
+    post:
+      summary: Join, optionally as a name already on the trip; joining twice is harmless
+      requestBody: { $ref: '#/components/requestBodies/Join' }
+      responses:
+        '200': { $ref: '#/components/responses/GroupDetail' }
+        '410': { description: The link expired or was turned off }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/changes:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+    get:
+      summary: Expenses and payments changed after a cursor; others' personal expenses left out
+      parameters:
+        - { name: since, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 500 } }
+      responses:
+        '200': { description: A page of changes with cursor and hasMore }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/balances:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+    get:
+      summary: Where each member stands, and the fewest payments that settle the trip
+      responses:
+        '200': { description: Balances and plan }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/expenses/{expenseID}:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+      - { name: expenseID, in: path, required: true, schema: { type: string, pattern: '^e_[0-9A-Za-z]{8,40}$' } }
+    put:
+      summary: Create (baseVersion 0, safe to retry) or edit an expense
+      requestBody: { $ref: '#/components/requestBodies/Expense' }
+      responses:
+        '200': { description: Saved }
+        '201': { description: Created }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Delete an expense at the version last seen
+      parameters:
+        - { $ref: '#/components/parameters/version' }
+      responses:
+        '200': { description: The expense, marked deleted }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Error' }
+  /v1/groups/{groupID}/settlements/{settlementID}:
+    parameters:
+      - { $ref: '#/components/parameters/groupID' }
+      - { name: settlementID, in: path, required: true, schema: { type: string, pattern: '^st_[0-9A-Za-z]{8,40}$' } }
+    put:
+      summary: Record or edit a payment (only its payer or receiver)
+      requestBody: { $ref: '#/components/requestBodies/Settlement' }
+      responses:
+        '200': { description: Saved }
+        '201': { description: Created }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Remove a payment (only its payer or receiver)
+      parameters:
+        - { $ref: '#/components/parameters/version' }
+      responses:
+        '200': { description: The payment, marked deleted }
+        '409': { $ref: '#/components/responses/Conflict' }
+        default: { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    groupID: { name: groupID, in: path, required: true, schema: { type: string } }
+    token: { name: token, in: path, required: true, schema: { type: string, maxLength: 128 } }
+    version: { name: version, in: query, required: true, schema: { type: integer, minimum: 1 } }
+  responses:
+    Error:
+      description: 400, 401, 403, 404, 413, 429 (with Retry-After) or 500
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: Changed since the version sent; carries the server's copy
+    Group:
+      description: The trip
+      content: { application/json: { schema: { $ref: '#/components/schemas/Group' } } }
+    GroupDetail:
+      description: The trip with its members
+      content: { application/json: { schema: { $ref: '#/components/schemas/GroupDetail' } } }
+  requestBodies:
+    SignIn:
+      content: { application/json: { schema: { type: object, required: [idToken], properties: { idToken: { type: string } } } } }
+    Refresh:
+      content: { application/json: { schema: { type: object, required: [refreshToken], properties: { refreshToken: { type: string } } } } }
+    NewMember:
+      content: { application/json: { schema: { type: object, required: [displayName], properties: { displayName: { type: string, maxLength: 40 } } } } }
+    Join:
+      content: { application/json: { schema: { type: object, properties: { claimMemberId: { type: string } } } } }
+    NewGroup:
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string, maxLength: 60 }
+              startsOn: { type: [string, 'null'], format: date }
+              endsOn: { type: [string, 'null'], format: date }
+              members: { type: array, maxItems: 19, items: { type: string, maxLength: 40 } }
+    EditGroup:
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, version]
+            properties:
+              name: { type: string, maxLength: 60 }
+              startsOn: { type: [string, 'null'], format: date }
+              endsOn: { type: [string, 'null'], format: date }
+              version: { type: integer }
+    Covers:
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [covers, version]
+            properties:
+              covers: { type: array, items: { $ref: '#/components/schemas/Cover' } }
+              version: { type: integer }
+    Expense:
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [kind, title, category, amountPaise, splitMethod, spentAt, payers, parts]
+            properties:
+              kind: { enum: [shared, personal] }
+              title: { type: string, maxLength: 80 }
+              category: { type: string }
+              amountPaise: { $ref: '#/components/schemas/Paise' }
+              splitMethod: { enum: [equal, exact, percent, shares] }
+              spentAt: { type: string, format: date-time }
+              note: { type: string, maxLength: 500 }
+              payers: { type: array, items: { $ref: '#/components/schemas/Portion' } }
+              parts: { type: array, items: { $ref: '#/components/schemas/Portion' } }
+              baseVersion: { type: integer }
+    Settlement:
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [fromMember, toMember, amountPaise, paidAt]
+            properties:
+              fromMember: { type: string }
+              toMember: { type: string }
+              amountPaise: { $ref: '#/components/schemas/Paise' }
+              paidAt: { type: string, format: date-time }
+              note: { type: string, maxLength: 500 }
+              baseVersion: { type: integer }
+  schemas:
+    Paise: { type: integer, minimum: 1, maximum: 100000000 }
+    Error:
+      type: object
+      properties:
+        code: { type: string }
+        message: { type: string }
+    Portion:
+      type: object
+      required: [member]
+      properties:
+        member: { type: string }
+        weight: { type: integer }
+        amount: { type: integer }
+    Cover:
+      type: object
+      required: [member, payers, exceptions]
+      properties:
+        member: { type: string }
+        payers: { type: array, items: { type: string } }
+        exceptions:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              categories: { type: array, maxItems: 40, items: { type: string } }
+              expenseIds: { type: array, maxItems: 500, items: { type: string } }
+              payers: { type: array, items: { type: string } }
+    Group:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        startsOn: { type: [string, 'null'], format: date }
+        endsOn: { type: [string, 'null'], format: date }
+        currency: { const: INR }
+        covers: { type: array, items: { $ref: '#/components/schemas/Cover' } }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Member:
+      type: object
+      properties:
+        id: { type: string }
+        groupId: { type: string }
+        displayName: { type: string }
+        joined: { type: boolean }
+        joinedAt: { type: string, format: date-time }
+        removedAt: { type: [string, 'null'], format: date-time }
+    GroupDetail:
+      type: object
+      properties:
+        group: { $ref: '#/components/schemas/Group' }
+        members: { type: array, items: { $ref: '#/components/schemas/Member' } }
+        myMemberId: { type: string }
+        managerMemberId: { type: string }

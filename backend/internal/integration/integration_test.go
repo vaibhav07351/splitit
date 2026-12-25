@@ -79,7 +79,7 @@ func TestNainitalTripOnRealPostgres(t *testing.T) {
 		}
 	}
 	expStore := expenses.NewPGStore(pool)
-	groupsSvc := groups.NewService(groups.NewPGStore(pool), people, expStore)
+	groupsSvc := groups.NewService(groups.NewPGStore(pool), people, expStore, "https://split.example")
 	expSvc := expenses.NewService(expStore, membership{groupsSvc})
 
 	trip, err := groupsSvc.Create(ctx, "u_vaibhav", groups.CreateInput{
@@ -285,6 +285,67 @@ func TestNainitalTripOnRealPostgres(t *testing.T) {
 	// It counts only what Vimal's feed shows, so his cursor matches it exactly.
 	if got := listed.Items[0]; got.LastSeq != cursor || got.MyMemberID == "" {
 		t.Fatalf("listed trip = %+v, want lastSeq %d (Vimal's feed cursor) and a member id", got, cursor)
+	}
+}
+
+// TestLeavingAndDeletingOnRealPostgres checks the SQL behind removing people, turning off
+// links and deleting a trip, including a removed person coming back.
+func TestLeavingAndDeletingOnRealPostgres(t *testing.T) {
+	pool := openDB(t)
+	ctx := context.Background()
+	users := auth.NewPGUsers(pool)
+	people := names{"u_vaibhav": "Vaibhav", "u_vimal": "Vimal"}
+	for id, name := range people {
+		if err := users.Create(ctx, auth.User{ID: id, GoogleSub: "sub-" + id, Email: id + "@example.com",
+			DisplayName: name, CreatedAt: time.Now()}); err != nil {
+			t.Fatalf("user %s: %v", id, err)
+		}
+	}
+	svc := groups.NewService(groups.NewPGStore(pool), people, expenses.NewPGStore(pool), "https://split.example")
+	trip, err := svc.Create(ctx, "u_vaibhav", groups.CreateInput{Name: "Goa"})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	id := trip.Group.ID
+	join := func() groups.Detail {
+		t.Helper()
+		inv, err := svc.CreateInvite(ctx, "u_vaibhav", id)
+		if err != nil {
+			t.Fatalf("invite: %v", err)
+		}
+		joined, err := svc.Join(ctx, "u_vimal", inv.Token, "")
+		if err != nil {
+			t.Fatalf("join: %v", err)
+		}
+		return joined
+	}
+	first := join()
+	if first.ManagerMemberID != trip.MyMemberID {
+		t.Fatalf("manager = %q, want the creator %q", first.ManagerMemberID, trip.MyMemberID)
+	}
+	if err := svc.RemoveMember(ctx, "u_vaibhav", id, first.MyMemberID); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if page, err := svc.List(ctx, "u_vimal", "", 10); err != nil || len(page.Items) != 0 {
+		t.Fatalf("a removed person still lists the trip: %+v %v", page, err)
+	}
+	// Invited again, he gets his old place back, not a second one.
+	if again := join(); again.MyMemberID != first.MyMemberID || len(again.Members) != 2 {
+		t.Fatalf("rejoined as %q, want %q", again.MyMemberID, first.MyMemberID)
+	}
+	inv, err := svc.CreateInvite(ctx, "u_vaibhav", id)
+	if err != nil {
+		t.Fatalf("invite: %v", err)
+	}
+	if err := svc.Delete(ctx, "u_vaibhav", id); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if _, err := svc.Get(ctx, "u_vimal", id); !errors.Is(err, httpx.ErrNotFound) {
+		t.Fatalf("deleted trip: %v", err)
+	}
+	var gone *httpx.APIError
+	if _, err := svc.PreviewInvite(ctx, inv.Token); !errors.As(err, &gone) || gone.Code != "invite_expired" {
+		t.Fatalf("invite of a deleted trip: %v", err)
 	}
 }
 

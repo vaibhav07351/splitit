@@ -27,12 +27,15 @@ type Config struct {
 	CriticalUpdateAfter string
 	// SupportEmail is shown on public pages for account requests ("" hides it).
 	SupportEmail string
-	// PublicBaseURL is this server's public address, used in invite links ("" until a domain
-	// is chosen; invite links then fall back to the app's own scheme).
-	PublicBaseURL   string
-	AccessTokenTTL  time.Duration
-	RefreshTokenTTL time.Duration
-	RefreshGrace    time.Duration
+	// PublicBaseURL is this server's public address, without a trailing slash: invite links
+	// and the public pages point at it.
+	PublicBaseURL string
+	// AndroidCertSHA256 lists the app's signing certificate fingerprints (EAS upload key and
+	// Play app signing key), so Android opens invite links straight in the app.
+	AndroidCertSHA256 []string
+	AccessTokenTTL    time.Duration
+	RefreshTokenTTL   time.Duration
+	RefreshGrace      time.Duration
 }
 
 const minSigningKeyBytes = 32
@@ -51,6 +54,7 @@ func Load() (Config, error) {
 		CriticalUpdateAfter:  strings.TrimSpace(os.Getenv("CRITICAL_UPDATE_AFTER")),
 		SupportEmail:         os.Getenv("SUPPORT_EMAIL"),
 		PublicBaseURL:        strings.TrimRight(os.Getenv("PUBLIC_BASE_URL"), "/"),
+		AndroidCertSHA256:    splitList(os.Getenv("ANDROID_CERT_SHA256")),
 		AccessTokenTTL:       30 * time.Minute,
 		RefreshTokenTTL:      60 * 24 * time.Hour,
 		RefreshGrace:         60 * time.Second,
@@ -67,6 +71,9 @@ func Load() (Config, error) {
 	}
 	if len(cfg.GoogleAndroidClients) == 0 {
 		problems = append(problems, errors.New("GOOGLE_ANDROID_CLIENT_IDS is required"))
+	}
+	if cfg.PublicBaseURL == "" {
+		problems = append(problems, errors.New("PUBLIC_BASE_URL is required"))
 	}
 	return cfg, errors.Join(problems...)
 }

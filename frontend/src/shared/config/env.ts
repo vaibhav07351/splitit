@@ -18,6 +18,11 @@ export function isCloudEnabled(): boolean {
   return env('EXPO_PUBLIC_USE_LOCAL_DATA') !== 'true' && getApiBaseUrl().length > 0;
 }
 
+/** The privacy policy page, served by the API's own address. */
+export function getPrivacyPolicyUrl(): string {
+  return `${getApiBaseUrl()}/privacy`;
+}
+
 /** Sentry project DSN for crash and error reports ('' turns reporting off). */
 export function getSentryDsn(): string {
   return env('EXPO_PUBLIC_SENTRY_DSN');
@@ -28,8 +33,8 @@ export function getGoogleWebClientId(): string {
 }
 
 /**
- * Stable public web address of the app, used for invite links and the web Google redirect
- * ('' when not configured).
+ * Stable public web address of the app, used for the web Google redirect ('' when not
+ * configured).
  */
 export function getPublicWebOrigin(): string {
   return env('EXPO_PUBLIC_WEB_ORIGIN').replace(/\/+$/, '');

@@ -23,7 +23,7 @@ type memStore struct {
 
 func newMemStore() *memStore { return &memStore{groups: map[string]Group{}} }
 
-func (m *memStore) CreateGroup(_ context.Context, g Group, _ string, members []Member) error {
+func (m *memStore) CreateGroup(_ context.Context, g Group, members []Member) error {
 	m.groups[g.ID] = g
 	m.members = append(m.members, members...)
 	return nil
@@ -104,7 +104,8 @@ func (m *memStore) ListMembers(_ context.Context, groupID string) ([]Member, err
 
 func (m *memStore) FindActiveMember(_ context.Context, groupID, userID string) (Member, error) {
 	for _, mem := range m.members {
-		if mem.GroupID == groupID && mem.UserID != nil && *mem.UserID == userID && mem.RemovedAt == nil {
+		if _, live := m.groups[groupID]; live && mem.GroupID == groupID && mem.UserID != nil &&
+			*mem.UserID == userID && mem.RemovedAt == nil {
 			return mem, nil
 		}
 	}
@@ -124,6 +125,29 @@ func (m *memStore) CountActiveMembers(_ context.Context, groupID string) (int, e
 func (m *memStore) AddMember(_ context.Context, mem Member) (Member, error) {
 	m.members = append(m.members, mem)
 	return mem, nil
+}
+
+func (m *memStore) DeleteGroup(_ context.Context, id string, _ time.Time) error {
+	delete(m.groups, id)
+	return nil
+}
+
+func (m *memStore) RemoveMember(_ context.Context, groupID, memberID string, at time.Time) error {
+	for i, mem := range m.members {
+		if mem.ID == memberID && mem.GroupID == groupID {
+			m.members[i].RemovedAt = &at
+		}
+	}
+	return nil
+}
+
+func (m *memStore) RevokeInvites(_ context.Context, groupID string, at time.Time) error {
+	for i, inv := range m.invites {
+		if inv.GroupID == groupID && inv.RevokedAt == nil {
+			m.invites[i].RevokedAt = &at
+		}
+	}
+	return nil
 }
 
 func (m *memStore) CreateInvite(_ context.Context, inv Invite) error {
@@ -194,7 +218,7 @@ func (s seqs) LastSeqs(_ context.Context, viewerOf map[string]string) (map[strin
 func newTestService(t *testing.T) (*Service, *memStore, *time.Time) {
 	t.Helper()
 	store := newMemStore()
-	svc := NewService(store, names{"u_vaibhav": "Vaibhav", "u_vimal": "Vimal", "u_ansh": "Ansh", "u_out": "Outsider"}, seqs{})
+	svc := NewService(store, names{"u_vaibhav": "Vaibhav", "u_vimal": "Vimal", "u_ansh": "Ansh", "u_out": "Outsider"}, seqs{}, "https://split.example")
 	now := time.Date(2026, 12, 19, 9, 0, 0, 0, time.UTC)
 	svc.now = func() time.Time { return now }
 	return svc, store, &now

@@ -21,19 +21,19 @@ func NewPGStore(pool *pgxpool.Pool) *PGStore { return &PGStore{pool: pool} }
 
 const (
 	groupColumns = `id, name, to_char(starts_on, 'YYYY-MM-DD'), to_char(ends_on, 'YYYY-MM-DD'),
-		currency, covers, version, created_at, updated_at`
+		currency, covers, version, created_at, updated_at, COALESCE(created_by, '')`
 	memberColumns = "id, group_id, user_id, display_name, joined_at, removed_at"
 	inviteColumns = "id, group_id, token_hash, COALESCE(created_by, ''), created_at, expires_at, revoked_at"
 	// The same columns for queries that join groups (g) and members (m).
 	groupColumnsG = `g.id, g.name, to_char(g.starts_on, 'YYYY-MM-DD'), to_char(g.ends_on, 'YYYY-MM-DD'),
-		g.currency, g.covers, g.version, g.created_at, g.updated_at`
+		g.currency, g.covers, g.version, g.created_at, g.updated_at, COALESCE(g.created_by, '')`
 	memberColumnsM = "m.id, m.group_id, m.user_id, m.display_name, m.joined_at, m.removed_at"
 )
 
 func scanGroup(row pgx.Row) (Group, error) {
 	var g Group
 	err := row.Scan(&g.ID, &g.Name, &g.StartsOn, &g.EndsOn, &g.Currency, &g.Covers, &g.Version,
-		&g.CreatedAt, &g.UpdatedAt)
+		&g.CreatedAt, &g.UpdatedAt, &g.CreatedBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Group{}, ErrNotFound
 	}
@@ -57,7 +57,7 @@ func scanMember(row pgx.Row) (Member, error) {
 }
 
 // CreateGroup inserts the group and its first members in one transaction.
-func (s *PGStore) CreateGroup(ctx context.Context, g Group, createdBy string, members []Member) error {
+func (s *PGStore) CreateGroup(ctx context.Context, g Group, members []Member) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
@@ -65,7 +65,7 @@ func (s *PGStore) CreateGroup(ctx context.Context, g Group, createdBy string, me
 	defer rollback(ctx, tx)
 	_, err = tx.Exec(ctx, `INSERT INTO groups (id, name, starts_on, ends_on, currency, created_by,
 		version, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-		g.ID, g.Name, g.StartsOn, g.EndsOn, g.Currency, createdBy, g.Version, g.CreatedAt, g.UpdatedAt)
+		g.ID, g.Name, g.StartsOn, g.EndsOn, g.Currency, g.CreatedBy, g.Version, g.CreatedAt, g.UpdatedAt)
 	if err != nil {
 		return fmt.Errorf("insert group: %w", err)
 	}
@@ -105,7 +105,7 @@ func (s *PGStore) ListForUser(ctx context.Context, userID string, after *ListCur
 		var l ListedGroup
 		g := &l.Group
 		if err := rows.Scan(&g.ID, &g.Name, &g.StartsOn, &g.EndsOn, &g.Currency, &g.Covers, &g.Version,
-			&g.CreatedAt, &g.UpdatedAt, &l.MyMemberID); err != nil {
+			&g.CreatedAt, &g.UpdatedAt, &g.CreatedBy, &l.MyMemberID); err != nil {
 			return nil, fmt.Errorf("scan listed group: %w", err)
 		}
 		out = append(out, l)
@@ -147,6 +147,16 @@ func (s *PGStore) goneOrConflict(ctx context.Context, groupID string, updated Gr
 func (s *PGStore) GetGroup(ctx context.Context, groupID string) (Group, error) {
 	return scanGroup(s.pool.QueryRow(ctx,
 		"SELECT "+groupColumns+" FROM groups WHERE id = $1 AND deleted_at IS NULL", groupID))
+}
+
+// DeleteGroup marks the group deleted; every group query already leaves deleted ones out.
+func (s *PGStore) DeleteGroup(ctx context.Context, groupID string, at time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE groups SET deleted_at = $2, updated_at = $2, version = version + 1
+		WHERE id = $1 AND deleted_at IS NULL`, groupID, at)
+	if err != nil {
+		return fmt.Errorf("delete group: %w", err)
+	}
+	return nil
 }
 
 // ListMembers returns every member of the group in the order they joined.
@@ -202,6 +212,26 @@ func (s *PGStore) AddMember(ctx context.Context, m Member) (Member, error) {
 		ON CONFLICT (group_id, user_id) WHERE user_id IS NOT NULL
 		DO UPDATE SET removed_at = NULL
 		RETURNING `+memberColumns, m.ID, m.GroupID, m.UserID, m.DisplayName, m.JoinedAt))
+}
+
+// RemoveMember marks an active member of the group as removed.
+func (s *PGStore) RemoveMember(ctx context.Context, groupID, memberID string, at time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE members SET removed_at = $3
+		WHERE id = $2 AND group_id = $1 AND removed_at IS NULL`, groupID, memberID, at)
+	if err != nil {
+		return fmt.Errorf("remove member: %w", err)
+	}
+	return nil
+}
+
+// RevokeInvites turns off every live invite of the group.
+func (s *PGStore) RevokeInvites(ctx context.Context, groupID string, at time.Time) error {
+	_, err := s.pool.Exec(ctx,
+		"UPDATE invites SET revoked_at = $2 WHERE group_id = $1 AND revoked_at IS NULL", groupID, at)
+	if err != nil {
+		return fmt.Errorf("revoke invites: %w", err)
+	}
+	return nil
 }
 
 // CreateInvite stores an invite (its token hash only).

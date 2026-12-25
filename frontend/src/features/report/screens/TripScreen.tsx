@@ -5,14 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/features/auth/hooks/use-session';
 import { ExpenseList } from '@/features/expenses/components/ExpenseList';
 import type { OutboxItem } from '@/features/expenses/hooks/use-trip';
-import { useGroupActions } from '@/features/groups/hooks/use-group-actions';
 import { PersonPicker } from '@/features/report/components/PersonPicker';
 import { ReportView } from '@/features/report/components/ReportView';
 import { usePersonReport, useTripReport } from '@/features/report/hooks/use-trip-report';
 import { costOfEach } from '@/features/report/utils/trip-report';
 import { SettleView } from '@/features/settle/components/SettleView';
 import { toUserMessage } from '@/shared/errors/app-error';
-import { logger } from '@/shared/logging/logger';
 import type { Transfer } from '@/shared/money/ledger';
 import { formatRupees } from '@/shared/money/money';
 import { Button } from '@/shared/ui/Button';
@@ -24,7 +22,6 @@ import { notify } from '@/shared/ui/notify';
 import { Screen } from '@/shared/ui/Screen';
 import { SegmentedTabs } from '@/shared/ui/SegmentedTabs';
 import { confirmAction } from '@/shared/utils/confirm';
-import { shareText } from '@/shared/utils/share';
 import { useStyles } from '@/theme/ThemeProvider';
 import { fonts, spacing, typeScale, type Palette } from '@/theme/tokens';
 
@@ -41,7 +38,6 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
   const { user } = useSession();
   const uid = user?.id ?? '';
   const data = useTripReport(uid, groupId);
-  const groupActions = useGroupActions(uid);
   const [tab, setTab] = useState<Tab>('report');
   const me = data.detail?.myMemberId ?? '';
   // Whose side the report and the expenses are shown from; you until a friend is tapped.
@@ -56,21 +52,6 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
 
   function addExpense(): void {
     router.push({ pathname: '/expense/new', params: { groupId } });
-  }
-
-  async function invite(): Promise<void> {
-    try {
-      const { url } = await groupActions.createInviteLink(groupId);
-      const outcome = await shareText(
-        `Join our trip "${data.detail?.group.name ?? ''}" on SplitIt: ${url}`,
-      );
-      if (outcome === 'copied') {
-        notify.success('Invite link copied', 'Paste it in your trip chat.');
-      }
-    } catch (error) {
-      logger.warn('trip', 'Invite link failed', { error: String(error) });
-      notify.error("Couldn't make an invite link", toUserMessage(error));
-    }
   }
 
   async function markPaid(t: Transfer): Promise<void> {
@@ -151,9 +132,11 @@ export function TripScreen({ groupId }: { groupId: string }): ReactNode {
                 }
               />
               <HeaderIconButton
-                icon="person-add-outline"
-                label="Invite friends"
-                onPress={() => void invite()}
+                icon="people-outline"
+                label="People and invites"
+                onPress={() =>
+                  router.push({ pathname: '/trip/people/[id]', params: { id: groupId } })
+                }
               />
             </View>
           ),

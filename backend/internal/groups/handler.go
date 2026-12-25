@@ -31,9 +31,12 @@ func (h *Handler) ProtectedRoutes(r chi.Router) {
 	r.Post("/groups", h.create)
 	r.Get("/groups/{groupID}", h.get)
 	r.Patch("/groups/{groupID}", h.update)
+	r.Delete("/groups/{groupID}", h.delete)
 	r.Patch("/groups/{groupID}/covers", h.setCovers)
 	r.Post("/groups/{groupID}/members", h.addMember)
+	r.Delete("/groups/{groupID}/members/{memberID}", h.removeMember)
 	r.Post("/groups/{groupID}/invites", h.createInvite)
+	r.Delete("/groups/{groupID}/invites", h.revokeInvites)
 }
 
 // InviteRoutes mounts the invite routes; the caller adds auth and a tight per-IP limit,
@@ -154,6 +157,31 @@ func (h *Handler) createInvite(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, http.StatusCreated, invite, err)
 }
 
+func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.caller(w, r)
+	if !ok {
+		return
+	}
+	respondEmpty(w, r, h.svc.Delete(r.Context(), userID, chi.URLParam(r, "groupID")))
+}
+
+func (h *Handler) removeMember(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.caller(w, r)
+	if !ok {
+		return
+	}
+	respondEmpty(w, r, h.svc.RemoveMember(r.Context(), userID, chi.URLParam(r, "groupID"),
+		chi.URLParam(r, "memberID")))
+}
+
+func (h *Handler) revokeInvites(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.caller(w, r)
+	if !ok {
+		return
+	}
+	respondEmpty(w, r, h.svc.RevokeInvites(r.Context(), userID, chi.URLParam(r, "groupID")))
+}
+
 func (h *Handler) previewInvite(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.caller(w, r); !ok {
 		return
@@ -178,6 +206,14 @@ func (h *Handler) join(w http.ResponseWriter, r *http.Request) {
 	}
 	detail, err := h.svc.Join(r.Context(), userID, chi.URLParam(r, "token"), req.ClaimMemberID)
 	respond(w, r, http.StatusOK, detail, err)
+}
+
+func respondEmpty(w http.ResponseWriter, r *http.Request, err error) {
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func respond(w http.ResponseWriter, r *http.Request, status int, body any, err error) {

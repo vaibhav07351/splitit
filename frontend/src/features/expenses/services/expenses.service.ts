@@ -7,6 +7,7 @@ import {
   putSettlement,
   readOutbox,
   readTrip,
+  removeTrip,
   writeOutbox,
   writeTrip,
   type TripData,
@@ -181,6 +182,23 @@ export async function pendingCount(uid: string): Promise<{ waiting: number; park
     waiting: items.filter((i) => !i.parked).length,
     parked: items.filter((i) => i.parked).length,
   };
+}
+
+/**
+ * Drops this phone's copy of a trip the person is no longer in, with its unsent changes: the
+ * server would refuse them, and there is no trip left to decide about them in.
+ */
+export async function forgetTrip(uid: string, groupId: string): Promise<void> {
+  let unsent = 0;
+  await mutateOutbox(uid, (items) => {
+    const kept = items.filter((i) => i.groupId !== groupId);
+    unsent = items.length - kept.length;
+    return kept;
+  });
+  if (unsent > 0) {
+    logger.warn('expenses.sync', 'Dropped unsent changes of a trip that is gone', { unsent });
+  }
+  await serializeWrite(tripLock(uid, groupId), () => removeTrip(uid, groupId));
 }
 
 /** A trip's saved live rows. */
@@ -431,9 +449,11 @@ async function queue(
   void syncAll(uid);
 }
 
+const tripLock = (uid: string, groupId: string) => `trip:${uid}:${groupId}`;
+
 /** Read-modify-write of one trip, one at a time per trip, so quick taps never lose a change. */
 function mutateTrip(uid: string, groupId: string, change: (trip: TripData) => void): Promise<void> {
-  return serializeWrite(`trip:${uid}:${groupId}`, async () => {
+  return serializeWrite(tripLock(uid, groupId), async () => {
     // Trip data is plain JSON, so a JSON round trip is a full, engine-independent copy.
     const trip = JSON.parse(JSON.stringify(await readTrip(uid, groupId))) as TripData;
     change(trip);

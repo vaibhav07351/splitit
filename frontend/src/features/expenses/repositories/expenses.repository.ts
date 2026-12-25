@@ -12,7 +12,7 @@ import {
   type SettlementInput,
 } from '@/features/expenses/types/expense';
 import { apiRequest } from '@/shared/api/client';
-import { readJson, writeJson } from '@/shared/storage/json-store';
+import { readJson, removeKey, writeJson } from '@/shared/storage/json-store';
 
 // Server calls. Each id is made on the phone, so PUT is safe to repeat.
 
@@ -109,6 +109,10 @@ export async function readTrip(uid: string, groupId: string): Promise<TripData> 
 
 export function writeTrip(uid: string, groupId: string, trip: TripData): Promise<void> {
   return writeJson(tripKey(uid, groupId), trip);
+}
+
+export function removeTrip(uid: string, groupId: string): Promise<void> {
+  return removeKey(tripKey(uid, groupId));
 }
 
 export async function readOutbox(uid: string): Promise<OutboxItem[]> {

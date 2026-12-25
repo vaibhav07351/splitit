@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/vaibhav/splitit-server/internal/platform/config"
@@ -64,5 +67,46 @@ func TestConfigHandlerReturnsVersionFields(t *testing.T) {
 		if got[key] != value {
 			t.Errorf("%s = %q, want %q", key, got[key], value)
 		}
+	}
+}
+
+// docs/openapi.yaml must describe every /v1 endpoint, so it never falls behind the code.
+func TestOpenAPIDescribesEveryEndpoint(t *testing.T) {
+	raw, err := os.ReadFile("../../../docs/openapi.yaml")
+	if err != nil {
+		t.Fatalf("read the API description: %v", err)
+	}
+	described := map[string]bool{}
+	path := ""
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimRight(line, "\r")
+		switch key := strings.TrimSuffix(strings.TrimSpace(line), ":"); {
+		case strings.HasPrefix(line, "  /"):
+			path = key
+		case strings.HasPrefix(line, "    ") && !strings.HasPrefix(line, "     "):
+			described[strings.ToUpper(key)+" "+path] = true
+		}
+	}
+	pool, err := pgxpool.New(context.Background(), "postgres://unused@127.0.0.1:1/unused")
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+	routes, ok := NewRouter(config.Config{JWTSigningKey: make([]byte, 32)}, pool).(chi.Routes)
+	if !ok {
+		t.Fatal("the router can't be walked")
+	}
+	checked := 0
+	err = chi.Walk(routes, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		if strings.HasPrefix(route, "/v1/") {
+			checked++
+			if !described[method+" "+route] {
+				t.Errorf("%s %s is missing from docs/openapi.yaml", method, route)
+			}
+		}
+		return nil
+	})
+	if err != nil || checked == 0 {
+		t.Fatalf("walked %d routes: %v", checked, err)
 	}
 }

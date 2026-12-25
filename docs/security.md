@@ -45,7 +45,10 @@ ownership on every request; hiding something in the UI is never the protection.
 | Info disclosure | Stack traces in errors | Errors are `{code, message}`; unknown errors become a logged generic 500 | httpx tests |
 | DoS | Flood sign-in or writes | Rate limits: 20/min per IP on auth and join, 300/min per user elsewhere; 429 + `Retry-After` | httpx tests |
 | DoS | Huge bodies or slow clients | Body limit (413), server timeouts (header 5 s, read 15 s, write 30 s, idle 60 s), 64 KiB headers | httpx tests, `cmd/api` |
-| Elevation | Join a group without an invite | Invite token: 256-bit random, only SHA-256 stored, constant-time compare, 7-day expiry, revocable | groups tests |
+| Elevation | Join a group without an invite | Invite token: 256-bit random, only SHA-256 stored, constant-time compare, 7-day expiry; any member can turn all links off, and removing a person does it too | groups tests |
+| Elevation | A member removes others or deletes the trip | Only who runs the trip may (403 `manager_only`), decided on the server from who created it; the last person cannot leave a trip stranded | groups tests |
+| Info disclosure | An invite token leaks from the web landing page | `/join/{token}` never looks the token up or shows trip data; strict CSP, `no-referrer`, `no-store`, not logged, 60/min per IP | public tests |
+| Spoofing | Another app catches invite links | Verified App Links: only apps signed with the keys in `assetlinks.json` open them | public tests |
 
 ## 4. Automated checks
 
@@ -56,7 +59,9 @@ ownership on every request; hiding something in the UI is never the protection.
 | Go architecture | `internal/app/architecture_test.go` | layer violation | CI |
 | TypeScript | `tsc --noEmit` strict, ESLint incl. `eslint-plugin-security`, `no-eval`, `no-console` | error | CI `frontend` job |
 | Dependencies | `npm audit --omit=dev` | critical (see 5) | CI `frontend` job |
-| Later, before release | trivy (image), OWASP ZAP baseline (staging API), MobSF (release APK), testssl.sh | high | release checklist |
+| Container image | trivy | high or critical with a fix | CI `image` job |
+| API contract | `openapi.yaml` lists every route | a missing route | CI `backend` job (router test) |
+| Not run yet | OWASP ZAP baseline (API), MobSF (release build), testssl.sh | high | by hand, before Production opens |
 
 GitHub Actions are pinned to commit SHAs. The Go toolchain is pinned in `go.mod`
 (`toolchain go1.27.5`), which cleared 19 standard-library advisories present in 1.27.0.
@@ -68,6 +73,8 @@ GitHub Actions are pinned to commit SHAs. The Go toolchain is pinned in `go.mod`
 | `xcode` / `simple-plist` / `plist`, `@expo/config-plugins`, `@expo/config`, `@expo/cli`, `minimatch` (high) | Build tooling only (generating native projects); not in the app bundle | Needs a malicious plist or glob from our own repo | Expo SDK 58 upgrade |
 | `decode-uri-component` via `query-string` via `expo-router` (high, DoS on malformed percent-encoding) | In the app, parsing deep links | A crafted link could freeze the person's own app; no data exposure | `expo-router` 58.1.1 (Expo SDK 58) |
 | `css-what` via `react-native-svg` (moderate) | In the app, only when parsing SVG CSS, which SplitIt does not do | None in our use | `react-native-svg` upgrade |
+| EAS Update patches are not code-signed | Patch delivery | Someone who takes over the Expo account could push JavaScript to phones. Signing needs a paid Expo plan. Patches still travel over HTTPS from Expo only | Two-factor sign-in on the Expo account now; signing if the plan is upgraded |
+| No backups | Server | Losing the server's disk loses every trip | Owner's choice for the first release |
 
 The CI audit gate is `critical` until the SDK 58 upgrade, then returns to `high`.
 
@@ -76,13 +83,14 @@ The CI audit gate is `critical` until the SDK 58 upgrade, then returns to `high`
 - Tokens in SecureStore (Keystore/Keychain), never AsyncStorage or logs.
 - `android.allowBackup = false`; no extra permissions in v1 (no location, contacts or SMS).
 - Release builds: Hermes, minified, not debuggable; Play App Signing.
-- EAS Update code signing turned on before the first production patch.
+- EAS Update code signing is not available on the free Expo plan (section 5).
 - No WebView; links open in the system browser or the UPI app.
 
 ## 7. Privacy (DPDP Act 2023)
 
-- Data collected: Google name, email, photo; optional UPI id; expenses and settlements.
-- Privacy notice before first sign-in; Play data-safety answers written from this list.
+- Data collected: Google name, email, photo; expenses and settlements. No UPI id is asked for.
+- Privacy policy at `/privacy`, linked from sign-in and Settings; Play data-safety answers are in
+  `play-store.md`, written from this list. Change all three together.
 - Account deletion in the app (`DELETE /v1/account`) and on a public page: the user row and
   sessions are deleted; their member rows in shared groups are anonymised ("Former member")
   so the group's history still adds up; their personal expenses are deleted.
@@ -94,9 +102,9 @@ The CI audit gate is `critical` until the SDK 58 upgrade, then returns to `high`
   read-only, runs as non-root (distroless).
 - HSTS, `nosniff`, `Referrer-Policy: no-referrer` from Caddy; every API response
   `Cache-Control: private, no-store`.
-- Encrypted nightly backups off the server, restore tested (before the first release).
+- No backups yet (section 5).
 
 ## 9. Pen-test readiness pack
 
-`architecture.md`, this file, an OpenAPI file for every endpoint (added with the endpoints),
+`architecture.md`, this file, `openapi.yaml`,
 a staging server with test accounts, the latest CI scan reports.

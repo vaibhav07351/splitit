@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import * as repo from '@/features/expenses/repositories/expenses.repository';
 import {
   catchUpTrips,
+  forgetTrip,
   loadTrip,
   loadTrips,
   pendingCount,
@@ -212,5 +213,19 @@ describe('catching up from the trips list', () => {
     const byTrip = await loadTrips(UID, [GROUP, 'g_goa']);
     expect(byTrip[GROUP]?.expenses.map((e) => e.id)).toEqual(['e_video']);
     expect(byTrip['g_goa']).toEqual({ expenses: [], settlements: [] });
+  });
+});
+
+describe('forgetting a trip the person is no longer in', () => {
+  it('drops its copy and unsent changes, and leaves other trips alone', async () => {
+    api.putExpense.mockRejectedValue(new NetworkError('offline'));
+    await saveExpense(UID, GROUP, 'vaibhav', video);
+    await saveExpense(UID, 'g_goa', 'vaibhav', video);
+
+    await forgetTrip(UID, GROUP);
+
+    expect((await loadTrip(UID, GROUP)).expenses).toHaveLength(0);
+    expect((await loadTrip(UID, 'g_goa')).expenses).toHaveLength(1);
+    expect(await pendingCount(UID)).toEqual({ waiting: 1, parked: 0 });
   });
 });

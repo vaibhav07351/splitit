@@ -78,7 +78,7 @@ export function NewTripScreen(): ReactNode {
         <View style={styles.addField}>
           <TextField
             label="Friend's name"
-            placeholder="Vimal"
+            placeholder="Name"
             value={friend}
             onChangeText={setFriend}
             maxLength={MAX_MEMBER_NAME}

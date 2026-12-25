@@ -1,11 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { forgetTrip, syncAll } from '@/features/expenses/services/expenses.service';
 import * as repo from '@/features/groups/repositories/groups.repository';
 import {
   cachedGroup,
   cachedGroupDetails,
   cachedGroups,
+  deleteTrip,
+  leaveTrip,
+  refreshGroup,
+  refreshGroups,
   saveMissingGroups,
   TripChangedError,
   updateCovers,
@@ -18,8 +23,21 @@ jest.mock('@/features/groups/repositories/groups.repository', () => {
   const actual = jest.requireActual<
     typeof import('@/features/groups/repositories/groups.repository')
   >('@/features/groups/repositories/groups.repository');
-  return { ...actual, fetchGroup: jest.fn(), patchGroup: jest.fn(), patchCovers: jest.fn() };
+  return {
+    ...actual,
+    fetchGroup: jest.fn(),
+    fetchGroups: jest.fn(),
+    patchGroup: jest.fn(),
+    patchCovers: jest.fn(),
+    deleteGroup: jest.fn(),
+    deleteMember: jest.fn(),
+  };
 });
+
+jest.mock('@/features/expenses/services/expenses.service', () => ({
+  forgetTrip: jest.fn(() => Promise.resolve()),
+  syncAll: jest.fn(() => Promise.resolve()),
+}));
 
 const api = repo as jest.Mocked<typeof repo>;
 const UID = 'u_vaibhav';
@@ -36,7 +54,12 @@ const nainital: Group = {
   updatedAt: '2026-12-22T11:31:00.000Z',
 };
 const listed: ListedGroup = { ...nainital, myMemberId: 'm_vaibhav', lastSeq: 7 };
-const detail: GroupDetail = { group: nainital, members: [], myMemberId: 'm_vaibhav' };
+const detail: GroupDetail = {
+  group: nainital,
+  members: [],
+  myMemberId: 'm_vaibhav',
+  managerMemberId: 'm_vaibhav',
+};
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -118,5 +141,54 @@ describe('updateCovers', () => {
     await expect(updateCovers(UID, nainital.id, { covers: [], version: 1 })).rejects.toMatchObject({
       current: { covers, version: 2 },
     });
+  });
+});
+
+describe('a trip the person is no longer in', () => {
+  async function expectForgotten(): Promise<void> {
+    expect(await cachedGroup(UID, nainital.id)).toBeNull();
+    expect(await cachedGroups(UID)).toEqual([]);
+    expect(forgetTrip).toHaveBeenCalledWith(UID, nainital.id);
+  }
+
+  it('is dropped from this phone when the server says it is gone', async () => {
+    api.fetchGroup.mockRejectedValue(new ApiError(404, 'not_found', 'Not found.'));
+    expect(await refreshGroup(UID, nainital.id)).toBe('gone');
+    await expectForgotten();
+  });
+
+  it('is dropped when it is no longer in the list', async () => {
+    api.fetchGroups.mockResolvedValue([]);
+    await refreshGroups(UID);
+    await expectForgotten();
+  });
+
+  it('stays while the phone is only offline', async () => {
+    api.fetchGroups.mockRejectedValue(new NetworkError('offline'));
+    await refreshGroups(UID);
+    expect(await cachedGroups(UID)).toEqual([listed]);
+    expect(forgetTrip).not.toHaveBeenCalled();
+  });
+
+  it('sends waiting changes before leaving, then drops it', async () => {
+    const order: string[] = [];
+    jest.mocked(syncAll).mockImplementationOnce(() => {
+      order.push('sync');
+      return Promise.resolve();
+    });
+    api.deleteMember.mockImplementationOnce(() => {
+      order.push('leave');
+      return Promise.resolve();
+    });
+    await leaveTrip(UID, nainital.id, 'm_vaibhav');
+    expect(order).toEqual(['sync', 'leave']);
+    await expectForgotten();
+  });
+
+  it('stays when the server refuses to delete it', async () => {
+    api.deleteGroup.mockRejectedValue(new ApiError(403, 'manager_only', 'Not yours to delete.'));
+    await expect(deleteTrip(UID, nainital.id)).rejects.toThrow('Not yours to delete.');
+    expect(await cachedGroup(UID, nainital.id)).toEqual(detail);
+    expect(forgetTrip).not.toHaveBeenCalled();
   });
 });

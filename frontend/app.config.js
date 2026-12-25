@@ -4,6 +4,13 @@
  * Plain JS: EAS/Expo config loaders do not reliably parse app.config.ts.
  */
 
+const easConfig = require('./eas.json');
+
+// Invite links live on the API's own address. Android opens them in the app once
+// https://<host>/.well-known/assetlinks.json names this app's signing key. Read from eas.json,
+// not the environment, so a build and its later patches always agree on the native config.
+const INVITE_HOST = new URL(easConfig.build.production.env.EXPO_PUBLIC_API_URL).host;
+
 // The EAS project (expo.dev account vaibhav07351, project "splitit"): builds and patch updates.
 const EAS_PROJECT_ID = '3491e8c9-127b-433b-a3a1-ed28e94160a4';
 
@@ -11,7 +18,7 @@ module.exports = ({ config }) => ({
   ...config,
   name: 'SplitIt',
   slug: 'splitit',
-  version: '0.1.0',
+  version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   scheme: 'splitit',
@@ -56,6 +63,20 @@ module.exports = ({ config }) => ({
     predictiveBackGestureEnabled: false,
     softwareKeyboardLayoutMode: 'resize',
     permissions: [],
+    // Expo's template adds these; SplitIt draws over no other app and keeps no files.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ],
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        data: [{ scheme: 'https', host: INVITE_HOST, pathPrefix: '/join/' }],
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
   },
   web: {
     favicon: './assets/favicon.png',

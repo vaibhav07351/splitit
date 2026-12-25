@@ -17,6 +17,7 @@ import (
 	"github.com/vaibhav/splitit-server/internal/ledger"
 	"github.com/vaibhav/splitit-server/internal/platform/config"
 	"github.com/vaibhav/splitit-server/internal/platform/httpx"
+	"github.com/vaibhav/splitit-server/internal/public"
 )
 
 // authRateLimit is the per-IP limit on sign-in and refresh calls. userRateLimit is the
@@ -28,6 +29,9 @@ const (
 	userRateLimit  = 300
 	userRateWindow = time.Minute
 )
+
+// androidPackage is the app's Play Store id (frontend/app.config.js).
+const androidPackage = "com.vaibhav07351.splitit"
 
 // webOrigins are the web app hosts allowed to call the API from a browser (CORS).
 // Phones send no Origin and are not affected.
@@ -44,12 +48,14 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 	authHandler := auth.NewHandler(authSvc)
 	expensesStore := expenses.NewPGStore(pool)
 	// The trips list carries each trip's latest change number, read from the expenses store.
-	groupsSvc := groups.NewService(groups.NewPGStore(pool), userNames{authSvc}, expensesStore)
+	groupsSvc := groups.NewService(groups.NewPGStore(pool), userNames{authSvc}, expensesStore, cfg.PublicBaseURL)
 	groupsHandler := groups.NewHandler(groupsSvc, groups.UserIDFrom(userIDFrom))
 	expensesSvc := expenses.NewService(expensesStore, membership{groupsSvc})
 	expensesHandler := expenses.NewHandler(expensesSvc, expenses.UserIDFrom(userIDFrom))
 	accountHandler := account.NewHandler(account.NewService(groupsSvc, expensesSvc, authSvc),
 		account.UserIDFrom(userIDFrom))
+	publicHandler := public.NewHandler(public.Config{SupportEmail: cfg.SupportEmail,
+		AndroidPackage: androidPackage, AndroidCertSHA256: cfg.AndroidCertSHA256})
 	authLimiter := httpx.NewRateLimiter(authRateLimit, authRateWindow)
 	inviteLimiter := httpx.NewRateLimiter(authRateLimit, authRateWindow)
 	userLimiter := httpx.NewRateLimiter(userRateLimit, userRateWindow)
@@ -57,6 +63,7 @@ func NewRouter(cfg config.Config, pool *pgxpool.Pool) http.Handler {
 	r := chi.NewRouter()
 	r.Use(httpx.RequestIDMiddleware, httpx.AccessLog, httpx.Recoverer, httpx.CORS(webOrigins))
 	r.Get("/healthz", healthHandler(pool))
+	publicHandler.Routes(r)
 	r.Route("/v1", func(v1 chi.Router) {
 		v1.Get("/config", configHandler(cfg))
 		v1.Group(func(public chi.Router) {

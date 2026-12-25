@@ -46,6 +46,8 @@ export const groupDetailSchema = z.object({
   group: groupSchema,
   members: z.array(memberSchema),
   myMemberId: z.string().min(1),
+  /** Who may delete the trip and remove people. The default keeps an older saved copy readable. */
+  managerMemberId: z.string().default(''),
 });
 
 /** A group with its members and which member the signed-in person is. */
@@ -69,6 +71,8 @@ export const groupPageSchema = z.object({
 
 export const inviteSchema = z.object({
   token: z.string().min(1),
+  /** The link to share: opens the app, or a page that says how to get it. */
+  url: z.url(),
   expiresAt: z.string(),
 });
 

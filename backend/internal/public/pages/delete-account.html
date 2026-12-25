@@ -1,0 +1,21 @@
+{{define "title"}}Delete your account{{end}}
+{{define "body"}}<h1>Delete your SplitIt account</h1>
+<h2>In the app</h2>
+<ol>
+<li>Open SplitIt and go to Settings.</li>
+<li>Under Account, tap <strong>Delete account</strong> and confirm.</li>
+</ol>
+<p>It happens straight away and can't be undone.</p>
+{{if .SupportEmail}}<h2>Without the app</h2>
+<p>Write to <a href="mailto:{{.SupportEmail}}?subject=Delete%20my%20SplitIt%20account">{{.SupportEmail}}</a>
+from the Google address you signed in with. We delete the account within 30 days.</p>{{end}}
+<h2>What is deleted</h2>
+<ul>
+<li>Your name, email, photo link and sign-in.</li>
+<li>Expenses you marked as "Just mine".</li>
+</ul>
+<h2>What stays</h2>
+<ul>
+<li>Shared expenses and payments, so your friends' totals still add up. You appear in them as
+"Former member". Anything typed into an expense's name or note stays as it was written.</li>
+</ul>{{end}}
