@@ -8,20 +8,25 @@ interface FieldProps extends TextInputProps {
   label: string;
   hint?: string;
   error?: string;
+  /** A button beside the box. Pass it here, not in a row around the field, so it lines up. */
+  action?: ReactNode;
 }
 
-export function TextField({ label, hint, error, style, ...rest }: FieldProps): ReactNode {
+export function TextField({ label, hint, error, action, style, ...rest }: FieldProps): ReactNode {
   const styles = useStyles(makeStyles);
   const typography = useStyles(makeTypography);
   const palette = usePalette();
   return (
     <View style={styles.wrap}>
       <Text style={typography.label}>{label}</Text>
-      <TextInput
-        placeholderTextColor={palette.textFaint}
-        style={[styles.input, error ? styles.inputError : null, style]}
-        {...rest}
-      />
+      <View style={styles.row}>
+        <TextInput
+          placeholderTextColor={palette.textFaint}
+          style={[styles.input, error ? styles.inputError : null, style]}
+          {...rest}
+        />
+        {action}
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!error && hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
@@ -34,7 +39,15 @@ const makeStyles = (c: Palette) =>
       gap: spacing.sm,
       marginBottom: spacing.md,
     },
+    row: {
+      flexDirection: 'row',
+      // The action takes the height of the box.
+      alignItems: 'stretch',
+      gap: spacing.sm,
+    },
     input: {
+      flex: 1,
+      minWidth: 0,
       backgroundColor: c.card,
       borderWidth: 1.5,
       borderColor: c.border,

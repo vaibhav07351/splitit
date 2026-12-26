@@ -187,23 +187,22 @@ export function TripPeopleScreen({ uid, groupId }: { uid: string; groupId: strin
           </View>
         ))}
         <View style={styles.addRow}>
-          <View style={styles.addField}>
-            <TextField
-              label="Add a friend by name"
-              placeholder="Name"
-              value={friend}
-              onChangeText={setFriend}
-              maxLength={MAX_MEMBER_NAME}
-              onSubmitEditing={() => void addFriend()}
-              returnKeyType="done"
-            />
-          </View>
-          <Button
-            label="Add"
-            variant="secondary"
-            style={styles.addButton}
-            disabled={!friend.trim() || busy}
-            onPress={() => void addFriend()}
+          <TextField
+            label="Add a friend by name"
+            placeholder="Name"
+            value={friend}
+            onChangeText={setFriend}
+            maxLength={MAX_MEMBER_NAME}
+            onSubmitEditing={() => void addFriend()}
+            returnKeyType="done"
+            action={
+              <Button
+                label="Add"
+                variant="secondary"
+                disabled={!friend.trim() || busy}
+                onPress={() => void addFriend()}
+              />
+            }
           />
         </View>
 
@@ -265,18 +264,7 @@ const makeStyles = (c: Palette) =>
       color: c.text,
     },
     addRow: {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      gap: spacing.sm,
       marginTop: spacing.md,
-    },
-    addField: {
-      flex: 1,
-      minWidth: 0,
-    },
-    addButton: {
-      // Lines up with the text field, which keeps this gap below itself.
-      marginBottom: spacing.md,
     },
     more: {
       gap: spacing.sm,

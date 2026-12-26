@@ -74,21 +74,17 @@ export function NewTripScreen(): ReactNode {
       <Text style={[typography.caption, styles.hint]}>
         Add friends by name. You can send them a link to join later, and they pick their name.
       </Text>
-      <View style={styles.addRow}>
-        <View style={styles.addField}>
-          <TextField
-            label="Friend's name"
-            placeholder="Name"
-            value={friend}
-            onChangeText={setFriend}
-            maxLength={MAX_MEMBER_NAME}
-            onSubmitEditing={addFriend}
-            returnKeyType="done"
-            blurOnSubmit={false}
-          />
-        </View>
-        <Button label="Add" size="sm" variant="secondary" onPress={addFriend} />
-      </View>
+      <TextField
+        label="Friend's name"
+        placeholder="Name"
+        value={friend}
+        onChangeText={setFriend}
+        maxLength={MAX_MEMBER_NAME}
+        onSubmitEditing={addFriend}
+        returnKeyType="done"
+        blurOnSubmit={false}
+        action={<Button label="Add" variant="secondary" onPress={addFriend} />}
+      />
       <View style={styles.chips}>
         <Chip label={`${user?.displayName ?? 'You'} (you)`} selected />
         {friends.map((f) => (
@@ -106,15 +102,6 @@ export function NewTripScreen(): ReactNode {
 const styles = StyleSheet.create({
   hint: {
     marginBottom: spacing.sm,
-  },
-  addRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.sm,
-  },
-  addField: {
-    flex: 1,
-    minWidth: 0,
   },
   chips: {
     flexDirection: 'row',
