@@ -41,11 +41,6 @@ module.exports = ({ config }) => ({
         },
       }
     : {}),
-  splash: {
-    image: './assets/splash-icon.png',
-    resizeMode: 'contain',
-    backgroundColor: '#F6F7F8',
-  },
   ios: {
     supportsTablet: false,
     bundleIdentifier: 'com.vaibhav07351.splitouting',
@@ -86,7 +81,12 @@ module.exports = ({ config }) => ({
     'expo-router',
     'expo-font',
     'expo-web-browser',
-    'expo-splash-screen',
+    // Launch screen. The options must be here: Expo ignores a top-level `splash` block, and without
+    // them the build ships Expo's grid placeholder. Android shows only a 192dp circle of the image.
+    [
+      'expo-splash-screen',
+      { image: './assets/splash-icon.png', imageWidth: 240, backgroundColor: '#F6F7F8' },
+    ],
     '@react-native-google-signin/google-signin',
     'expo-secure-store',
     '@react-native-community/datetimepicker',
