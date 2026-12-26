@@ -148,7 +148,7 @@ cd "d:\Project Apps\splitouting\frontend"
 npx eas build -p android --profile production
 ```
 
-Release name: `1.0.0`. Countries: India only for now (amounts are in rupees).
+Release name: `1.0.0`. Countries: all of them, plus "Rest of World" (owner's choice).
 
 ```
 <en-IN>
