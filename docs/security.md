@@ -48,6 +48,7 @@ ownership on every request; hiding something in the UI is never the protection.
 | Elevation | Join a group without an invite | Invite token: 256-bit random, only SHA-256 stored, constant-time compare, 7-day expiry; any member can turn all links off, and removing a person does it too | groups tests |
 | Elevation | A member removes others or deletes the trip | Only who runs the trip may (403 `manager_only`), decided on the server from who created it; the last person cannot leave a trip stranded | groups tests |
 | Info disclosure | An invite token leaks from the web landing page | `/join/{token}` never looks the token up or shows trip data; strict CSP, `no-referrer`, `no-store`, not logged, 60/min per IP | public tests |
+| Info disclosure | A script injected into the web version steals the session, which a browser can only keep in its own storage | CSP allows scripts from our own address only and calls to our API only; no framing (`frame-ancestors 'none'`); React escapes all text | headers in `frontend/scripts/web-deploy.mjs`, checked after each publish |
 | Spoofing | Another app catches invite links | Verified App Links: only apps signed with the keys in `assetlinks.json` open them | public tests |
 
 ## 4. Automated checks
@@ -80,7 +81,8 @@ The CI audit gate is `critical` until the SDK 58 upgrade, then returns to `high`
 
 ## 6. Mobile (MASVS)
 
-- Tokens in SecureStore (Keystore/Keychain), never AsyncStorage or logs.
+- Tokens in SecureStore (Keystore/Keychain), never AsyncStorage or logs. The web version has no such store
+  and keeps them in browser storage (section 3).
 - `android.allowBackup = false`; no extra permissions in v1 (no location, contacts or SMS).
 - Release builds: Hermes, minified, not debuggable; Play App Signing.
 - EAS Update code signing is not available on the free Expo plan (section 5).

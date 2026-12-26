@@ -218,6 +218,13 @@ in it, else the one who joined earliest. The server works it out; nothing is sto
 
 The full contract is `openapi.yaml`; a Go test fails when a route is missing from it.
 
+### Web version
+
+`https://splitouting.expo.app`: the same Expo app built for browsers, static files on EAS Hosting, published
+by `frontend/scripts/web-deploy.mjs`. The API's CORS list (`internal/app/router.go`) and the Google web
+sign-in client both name this address, so a new address must be added to both. Invite links still open
+the landing page below, not the web version.
+
 ### Public web pages (same address, no sign-in, HTML)
 
 | Path | Purpose |

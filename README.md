@@ -31,6 +31,15 @@ The script packs `backend/` (never `deploy/.env`), sends it to the server, rebui
 container and waits for `/healthz`. The integration tests (`-tags integration`, real
 PostgreSQL) run in CI only.
 
+## Publish the web version
+
+`https://splitouting.expo.app` (EAS Hosting). It does not update by itself: run this after a change.
+
+```powershell
+cd "d:\Project Apps\splitouting\frontend"
+node scripts/web-deploy.mjs --prod
+```
+
 ## Checks
 
 ```powershell
